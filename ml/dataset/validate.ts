@@ -4,78 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { z } from "zod";
-
-// Allowed topics per domain. Add a new domain here when adding a new tech stack.
-const DOMAIN_TOPICS: Record<string, readonly string[]> = {
-  dsa: [
-    "arrays",
-    "strings",
-    "linked-lists",
-    "stacks-queues",
-    "hashing",
-    "searching-sorting",
-    "recursion",
-    "trees",
-    "graphs",
-    "dynamic-programming",
-  ],
-};
-
-// Same values as InterviewDifficulty in prisma/schema.prisma.
-const DIFFICULTIES = ["EASY", "MEDIUM", "HARD"] as const;
-const QUESTION_TYPES = ["CONCEPTUAL", "CODING"] as const;
-
-const nonEmpty = z.string().trim().min(1);
-
-const testCaseSchema = z.object({
-  input: z.record(z.string(), z.unknown()),
-  expected: z.unknown().refine((value) => value !== undefined, {
-    message: "expected is required",
-  }),
-});
-
-const questionSchema = z
-  .object({
-    id: z
-      .string()
-      .regex(/^[a-z]+-[a-z]+-\d{3}$/, "id must look like <domain>-<topic-code>-<3 digits>"),
-    domain: nonEmpty,
-    topic: nonEmpty,
-    difficulty: z.enum(DIFFICULTIES),
-    type: z.enum(QUESTION_TYPES),
-    question: nonEmpty,
-    reference_answer: nonEmpty,
-    key_points: z.array(nonEmpty).min(2, "at least 2 key points are required"),
-    time_complexity: nonEmpty,
-    space_complexity: nonEmpty,
-    follow_ups: z.array(nonEmpty),
-    function_signature: nonEmpty.optional(),
-    test_cases: z.array(testCaseSchema).optional(),
-    tags: z.array(nonEmpty).optional(),
-    source: nonEmpty.optional(),
-  })
-  .strict()
-  .superRefine((question, ctx) => {
-    if (question.type === "CODING") {
-      if (!question.function_signature) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["function_signature"],
-          message: "coding questions need a function_signature",
-        });
-      }
-      if (!question.test_cases || question.test_cases.length < 2) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["test_cases"],
-          message: "coding questions need at least 2 test cases",
-        });
-      }
-    }
-  });
-
-type Question = z.infer<typeof questionSchema>;
+import { DOMAIN_TOPICS, type Question, questionSchema } from "./question-schema";
 
 const datasetRoot = path.join(process.cwd(), "ml", "dataset");
 const errors: string[] = [];
@@ -221,7 +150,18 @@ if (process.argv.includes("--candidates")) {
       }
     }
 
+    const statuses: Record<string, number> = {};
+    for (const item of raw as { review?: { status?: string } }[]) {
+      const status = item.review?.status ?? "(none)";
+      statuses[status] = (statuses[status] ?? 0) + 1;
+    }
+
     console.log(`\nCandidates in ${file}: ${raw.length}`);
+    console.log(
+      `  Review status: ${Object.entries(statuses)
+        .map(([status, count]) => `${status} ${count}`)
+        .join(", ")}`
+    );
     console.log(`  Ready to move into questions.json (reviewed and complete): ${readyIds.length}`);
     console.log(`  Still need review: ${raw.length - readyIds.length}`);
     if (reviewedButInvalid > 0) {

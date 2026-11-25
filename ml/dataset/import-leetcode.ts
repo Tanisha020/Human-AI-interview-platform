@@ -214,6 +214,20 @@ function chooseTopic(tags: string[]): string | undefined {
 const kebab = (tag: string) =>
   tag.toLowerCase().replace(/\(.*?\)/g, "").trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+// ---- Protect review work: never overwrite drafted or reviewed candidates by accident ----
+const outputPath = path.join(ROOT, OUTPUT_FILE);
+if (existsSync(outputPath) && !process.argv.includes("--force")) {
+  const current = JSON.parse(readFileSync(outputPath, "utf8")) as { review?: { status?: string } }[];
+  const worked = current.filter((candidate) => candidate.review?.status && candidate.review.status !== "needs_review");
+  if (worked.length > 0) {
+    console.error(
+      `${OUTPUT_FILE} has ${worked.length} drafted or reviewed candidate(s); re-importing would erase that work.\n` +
+        "Promote reviewed ones first (npm run dataset:promote), or re-run with --force to overwrite anyway."
+    );
+    process.exit(1);
+  }
+}
+
 // ---- Load ----
 const missing = RAW_FILES.filter((file) => !existsSync(path.join(ROOT, file)));
 if (missing.length > 0) {

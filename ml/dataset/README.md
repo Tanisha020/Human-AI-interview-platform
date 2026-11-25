@@ -9,8 +9,11 @@ ml/
 ├── raw/                    ← downloaded source data (not in git)
 └── dataset/
     ├── README.md           ← this guide
+    ├── question-schema.ts  ← the question format, shared by the scripts below
     ├── validate.ts         ← format checker (npm run dataset:validate)
     ├── import-leetcode.ts  ← builds candidates from LeetCodeDataset (npm run dataset:import)
+    ├── draft-candidates.ts ← drafts missing fields with Ollama (npm run dataset:draft)
+    ├── promote-candidates.ts ← moves reviewed candidates into questions.json (npm run dataset:promote)
     └── dsa/
         ├── questions.json  ← reviewed DSA questions (domain = "dsa") — the real question bank
         └── candidates.json ← imported questions waiting for review (not in git)
@@ -118,7 +121,8 @@ We seed the DSA bank from [newfacade/LeetCodeDataset](https://huggingface.co/dat
 
    This writes `ml/dataset/dsa/candidates.json` with **300 problems: 120 easy, 120 medium, 60 hard**,
    about 30 per topic. Re-running it gives the same result, so do your review edits only after
-   you are happy with the shortlist (re-running overwrites the file).
+   you are happy with the shortlist. Once any candidate is drafted or reviewed, the import refuses
+   to overwrite the file unless you pass `--force`.
 
 What the import does:
 - `Easy/Medium/Hard` → `EASY/MEDIUM/HARD`.
@@ -133,24 +137,65 @@ What the import does:
 - Each candidate has a `review` block with the original title, the reference solution code and a
   to-do list. `reference_answer`, `key_points` and the complexities start empty.
 
-### Reviewing candidates
+### Review workflow
 
-The problem text comes from LeetCode, so **rewrite every question in your own words** before it goes
-into `questions.json`. For each candidate:
+Each candidate moves through `review.status`:
 
-1. Rewrite `question`, write an explanation-style `reference_answer` (use `review.solution_code` as a guide),
-   add ≥ 2 `key_points`, fill both complexities and add `follow_ups`.
-2. Check the difficulty label and test cases.
-3. Set `review.status` to `"reviewed"`.
+```
+needs_review  ──(npm run dataset:draft)──►  drafted  ──(you check and fix)──►  reviewed  ──(npm run dataset:promote)──►  questions.json
+```
 
-See progress with:
+**1. Draft the missing fields with Ollama** (needs Ollama running with the model pulled,
+e.g. `docker compose up -d ollama` then `docker exec human-ai-ollama ollama pull qwen2.5:3b`):
+
+```bash
+npm run dataset:draft -- --limit 10
+```
+
+For each candidate it writes: the question rewritten in our own words, an explanation-style
+`reference_answer`, 3–5 `key_points`, both complexities and `follow_ups`. The original statement is
+kept in `review.original_question` so you can compare. Progress is saved after every candidate, so you
+can stop and re-run at any time. Options:
+
+| Option | Meaning |
+|---|---|
+| `--limit N` | Draft at most N candidates (default 10). |
+| `--id dsa-dp-101` | Draft (or redraft) one specific candidate. |
+| `--redraft` | Also redraft candidates already marked `drafted`. Reviewed ones are never touched. |
+| `--model name` | Use another Ollama model (default `OLLAMA_MODEL` or `qwen2.5:3b`). |
+
+A small local model makes mistakes, so drafts are only a starting point.
+
+**2. Review each drafted candidate** in `candidates.json`:
+
+- The rewritten `question` asks the same task as `review.original_question`, in our own words.
+- `reference_answer`, `key_points` and the complexities are correct (compare with `review.solution_code`).
+- The difficulty label and test cases make sense.
+- Then set `review.status` to `"reviewed"`.
+
+**3. Promote reviewed candidates** into the real question bank:
+
+```bash
+npm run dataset:promote -- --dry-run
+```
+
+```bash
+npm run dataset:promote
+```
+
+Only candidates that are `reviewed` **and** pass every format check are moved (without the `review`
+block). Anything incomplete stays in `candidates.json` with the reason printed.
+
+See progress at any time with:
 
 ```bash
 npm run dataset:validate -- --candidates
 ```
 
-It reports how many candidates are ready and which fields are still missing. Moving ready candidates
-into `questions.json` (and drafting the missing fields with Ollama for you to check) is the next step.
+It shows the count per review status, how many are ready to promote, and which fields are still missing.
+
+In the project report, describe this as LLM-assisted dataset creation with human verification: Ollama
+only drafts training data, every item is checked by a person, and the interview itself uses our own model.
 
 ## Checking the dataset
 
