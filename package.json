@@ -10,7 +10,8 @@
     "socket": "tsx server/socket/bootstrap.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/interview-engine.test.ts",
-    "dataset:validate": "tsx ml/dataset/validate.ts"
+    "dataset:validate": "tsx ml/dataset/validate.ts",
+    "dataset:import": "tsx ml/dataset/import-leetcode.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

@@ -47,3 +47,6 @@ next-env.d.ts
 node_modules/
 .next/
 coverage/
+# ML raw data and unreviewed imports (large / third-party problem text)
+/ml/raw/
+/ml/dataset/*/candidates.json

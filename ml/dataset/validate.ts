@@ -176,6 +176,66 @@ if (allQuestions.length > 0) {
   printCounts("By topic", countBy((q) => `${q.domain}/${q.topic}`));
 }
 
+// ---- Optional: review progress of imported candidates (npm run dataset:validate -- --candidates) ----
+if (process.argv.includes("--candidates")) {
+  const bankIds = new Set(allQuestions.map((question) => question.id));
+
+  for (const domain of readdirSync(datasetRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)) {
+    const file = path.join("ml", "dataset", domain, "candidates.json");
+    if (!existsSync(path.join(process.cwd(), file))) continue;
+
+    let raw: unknown;
+    try {
+      raw = JSON.parse(readFileSync(path.join(process.cwd(), file), "utf8"));
+    } catch (error) {
+      errors.push(`${file}: invalid JSON (${(error as Error).message})`);
+      continue;
+    }
+    if (!Array.isArray(raw)) {
+      errors.push(`${file}: top level must be an array of candidates`);
+      continue;
+    }
+
+    const missingFields: Record<string, number> = {};
+    const readyIds: string[] = [];
+    let reviewedButInvalid = 0;
+
+    for (const item of raw as Record<string, unknown>[]) {
+      const { review, ...question } = item;
+      const status = (review as { status?: string } | undefined)?.status;
+      const result = questionSchema.safeParse(question);
+
+      if (typeof question.id === "string" && bankIds.has(question.id)) {
+        errors.push(`${file}: candidate id "${question.id}" already exists in questions.json`);
+      }
+      if (result.success && status === "reviewed") {
+        readyIds.push(result.data.id);
+        continue;
+      }
+      if (!result.success) {
+        if (status === "reviewed") reviewedButInvalid++;
+        const fields = new Set(result.error.issues.map((issue) => String(issue.path[0] ?? "(root)")));
+        for (const field of fields) missingFields[field] = (missingFields[field] ?? 0) + 1;
+      }
+    }
+
+    console.log(`\nCandidates in ${file}: ${raw.length}`);
+    console.log(`  Ready to move into questions.json (reviewed and complete): ${readyIds.length}`);
+    console.log(`  Still need review: ${raw.length - readyIds.length}`);
+    if (reviewedButInvalid > 0) {
+      console.log(`  Marked reviewed but still incomplete: ${reviewedButInvalid}`);
+    }
+    if (Object.keys(missingFields).length > 0) {
+      console.log("  Fields still missing or invalid (number of candidates):");
+      for (const [field, count] of Object.entries(missingFields).sort()) {
+        console.log(`    ${field.padEnd(24)} ${String(count).padStart(4)}`);
+      }
+    }
+  }
+}
+
 if (errors.length > 0) {
   console.error(`\n${errors.length} problem(s) found:`);
   for (const error of errors) console.error(`  - ${error}`);

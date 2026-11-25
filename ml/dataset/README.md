@@ -5,11 +5,15 @@ Phase 1 defines the format and ships a small DSA sample. Later phases grow the
 DSA set to 150–300 questions and add other tech stacks using the same format.
 
 ```
-ml/dataset/
-├── README.md          ← this guide
-├── validate.ts        ← format checker (npm run dataset:validate)
-└── dsa/
-    └── questions.json ← DSA questions (domain = "dsa")
+ml/
+├── raw/                    ← downloaded source data (not in git)
+└── dataset/
+    ├── README.md           ← this guide
+    ├── validate.ts         ← format checker (npm run dataset:validate)
+    ├── import-leetcode.ts  ← builds candidates from LeetCodeDataset (npm run dataset:import)
+    └── dsa/
+        ├── questions.json  ← reviewed DSA questions (domain = "dsa") — the real question bank
+        └── candidates.json ← imported questions waiting for review (not in git)
 ```
 
 Each domain gets its own folder with a `questions.json` file, e.g. `react/questions.json`,
@@ -92,6 +96,61 @@ To add a topic, add it to this table and to `DOMAIN_TOPICS` in `validate.ts`.
 2. Add its topics to `DOMAIN_TOPICS` in `validate.ts` and a topic table to this README.
 3. Write `questions.json` with the same fields. `CONCEPTUAL` questions do not need test cases.
 4. Run `npm run dataset:validate`.
+
+## Importing DSA questions from LeetCodeDataset
+
+We seed the DSA bank from [newfacade/LeetCodeDataset](https://huggingface.co/datasets/newfacade/LeetCodeDataset)
+(Apache-2.0, 2,869 Python problems labelled Easy/Medium/Hard).
+
+1. Download the two files into `ml/raw/` (about 101 MB, ignored by git):
+
+   ```bash
+   mkdir -p ml/raw
+   curl -L -o ml/raw/LeetCodeDataset-train.jsonl "https://huggingface.co/datasets/newfacade/LeetCodeDataset/resolve/main/LeetCodeDataset-train.jsonl?download=true"
+   curl -L -o ml/raw/LeetCodeDataset-test.jsonl "https://huggingface.co/datasets/newfacade/LeetCodeDataset/resolve/main/LeetCodeDataset-test.jsonl?download=true"
+   ```
+
+2. Build the shortlist:
+
+   ```bash
+   npm run dataset:import
+   ```
+
+   This writes `ml/dataset/dsa/candidates.json` with **300 problems: 120 easy, 120 medium, 60 hard**,
+   about 30 per topic. Re-running it gives the same result, so do your review edits only after
+   you are happy with the shortlist (re-running overwrites the file).
+
+What the import does:
+- `Easy/Medium/Hard` → `EASY/MEDIUM/HARD`.
+- LeetCode tags → one of our topics (first match wins, most specific first: dynamic programming,
+  linked lists, trees, graphs, stacks/queues, recursion, BFS/DFS → graphs, searching/sorting,
+  hashing, strings, arrays). Problems with no DSA topic (pure maths, bit tricks, etc.) are skipped.
+- Starter code → `function_signature`; up to 5 sample inputs/outputs → `test_cases`
+  (cases with no answer, errors, or numbers too large for JSON are dropped).
+- Older (lower-numbered) LeetCode problems are picked first, as they are the classic interview ones.
+- LeetCode problems already in `questions.json` are skipped. Candidate IDs start at `101` per topic
+  (e.g. `dsa-dp-101`) so they never clash with hand-written questions (`001`–`100`).
+- Each candidate has a `review` block with the original title, the reference solution code and a
+  to-do list. `reference_answer`, `key_points` and the complexities start empty.
+
+### Reviewing candidates
+
+The problem text comes from LeetCode, so **rewrite every question in your own words** before it goes
+into `questions.json`. For each candidate:
+
+1. Rewrite `question`, write an explanation-style `reference_answer` (use `review.solution_code` as a guide),
+   add ≥ 2 `key_points`, fill both complexities and add `follow_ups`.
+2. Check the difficulty label and test cases.
+3. Set `review.status` to `"reviewed"`.
+
+See progress with:
+
+```bash
+npm run dataset:validate -- --candidates
+```
+
+It reports how many candidates are ready and which fields are still missing. Moving ready candidates
+into `questions.json` (and drafting the missing fields with Ollama for you to check) is the next step.
 
 ## Checking the dataset
 
