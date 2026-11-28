@@ -1,0 +1,105 @@
+"""Shared helpers for building the answer-grading dataset (Python 3.9+)."""
+import hashlib
+import json
+from pathlib import Path
+from typing import Dict, Iterable, List
+
+ROOT = Path(__file__).resolve().parents[2]
+GRADING_DIR = ROOT / "ml" / "grading"
+SOURCES_DIR = GRADING_DIR / "data" / "sources"
+DATA_DIR = GRADING_DIR / "data"
+REVIEW_DIR = GRADING_DIR / "review"
+QUESTION_BANKS = ROOT / "ml" / "dataset"
+
+LABELS = ("correct", "partial", "wrong")
+# Split by question, never by answer, so a question seen in training never appears in val/test.
+SPLIT_RATIOS = (("train", 70), ("val", 15), ("test", 15))
+
+
+def label_for(score: float) -> str:
+    """Maps a 0-1 score to a coarse label."""
+    if score >= 0.8:
+        return "correct"
+    if score >= 0.4:
+        return "partial"
+    return "wrong"
+
+
+def split_for(group_key: str) -> str:
+    """Deterministic train/val/test assignment from a question id."""
+    bucket = int(hashlib.md5(group_key.encode("utf-8")).hexdigest(), 16) % 100
+    upper = 0
+    for name, share in SPLIT_RATIOS:
+        upper += share
+        if bucket < upper:
+            return name
+    return SPLIT_RATIOS[-1][0]
+
+
+def make_example(
+    *,
+    example_id: str,
+    source: str,
+    domain: str,
+    question_id: str,
+    question: str,
+    reference_answer: str,
+    student_answer: str,
+    score: float,
+    key_points: List[str] = None,
+    key_points_covered: List[int] = None,
+    topic: str = None,
+    difficulty: str = None,
+    meta: Dict = None,
+) -> Dict:
+    score = round(min(max(float(score), 0.0), 1.0), 4)
+    return {
+        "example_id": example_id,
+        "source": source,
+        "domain": domain,
+        "question_id": question_id,
+        "topic": topic,
+        "difficulty": difficulty,
+        "question": question.strip(),
+        "reference_answer": reference_answer.strip(),
+        "key_points": key_points or [],
+        "student_answer": student_answer.strip(),
+        "score": score,
+        "label": label_for(score),
+        "key_points_covered": key_points_covered,
+        "split": split_for(question_id),
+        "meta": meta or {},
+    }
+
+
+def load_questions() -> List[Dict]:
+    """All questions from every ml/dataset/<domain>/questions.json."""
+    questions = []
+    for file in sorted(QUESTION_BANKS.glob("*/questions.json")):
+        questions.extend(json.loads(file.read_text(encoding="utf-8")))
+    return questions
+
+
+def write_jsonl(path: Path, rows: Iterable[Dict]) -> int:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    count = 0
+    with path.open("w", encoding="utf-8") as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            count += 1
+    return count
+
+
+def read_jsonl(path: Path) -> List[Dict]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+def print_counts(title: str, rows: List[Dict], key: str) -> None:
+    counts: Dict[str, int] = {}
+    for row in rows:
+        value = str(row.get(key))
+        counts[value] = counts.get(value, 0) + 1
+    print(f"  {title}: " + ", ".join(f"{name} {count}" for name, count in sorted(counts.items())))

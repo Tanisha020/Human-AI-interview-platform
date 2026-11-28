@@ -51,3 +51,5 @@ coverage/
 /ml/raw/
 /ml/dataset/*/candidates.json
 /ml/dataset/*/candidates.csv
+/ml/.venv/
+__pycache__/
