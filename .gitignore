@@ -50,3 +50,4 @@ coverage/
 # ML raw data and unreviewed imports (large / third-party problem text)
 /ml/raw/
 /ml/dataset/*/candidates.json
+/ml/dataset/*/candidates.csv

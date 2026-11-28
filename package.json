@@ -13,7 +13,8 @@
     "dataset:validate": "tsx ml/dataset/validate.ts",
     "dataset:import": "tsx ml/dataset/import-leetcode.ts",
     "dataset:draft": "tsx ml/dataset/draft-candidates.ts",
-    "dataset:promote": "tsx ml/dataset/promote-candidates.ts"
+    "dataset:promote": "tsx ml/dataset/promote-candidates.ts",
+    "dataset:csv": "tsx ml/dataset/export-csv.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

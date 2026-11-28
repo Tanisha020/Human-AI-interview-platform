@@ -14,9 +14,12 @@ ml/
     ├── import-leetcode.ts  ← builds candidates from LeetCodeDataset (npm run dataset:import)
     ├── draft-candidates.ts ← drafts missing fields with Ollama (npm run dataset:draft)
     ├── promote-candidates.ts ← moves reviewed candidates into questions.json (npm run dataset:promote)
+    ├── export-csv.ts       ← writes CSV copies for Excel / Google Sheets (npm run dataset:csv)
     └── dsa/
         ├── questions.json  ← reviewed DSA questions (domain = "dsa") — the real question bank
-        └── candidates.json ← imported questions waiting for review (not in git)
+        ├── questions.csv   ← CSV copy of questions.json (generated)
+        ├── candidates.json ← imported questions waiting for review (not in git)
+        └── candidates.csv  ← CSV copy of candidates.json (generated, not in git)
 ```
 
 Each domain gets its own folder with a `questions.json` file, e.g. `react/questions.json`,
@@ -196,6 +199,20 @@ It shows the count per review status, how many are ready to promote, and which f
 
 In the project report, describe this as LLM-assisted dataset creation with human verification: Ollama
 only drafts training data, every item is checked by a person, and the interview itself uses our own model.
+
+## Viewing the dataset in Excel or Google Sheets
+
+```bash
+npm run dataset:csv
+```
+
+This writes `questions.csv` and `candidates.csv` next to the JSON files (add `-- --domain <name>` for
+another domain). Each row is one question with its review status, original and rewritten question,
+reference answer, numbered key points and follow-ups, complexities, test cases and source.
+
+The CSV files are a **read-only view**: always edit the JSON files, then export again. `questions.csv` is
+committed, so re-run `npm run dataset:csv` after every `dataset:promote` to keep it in step with
+`questions.json`. `candidates.csv` is not committed because it contains the original LeetCode text.
 
 ## Checking the dataset
 
