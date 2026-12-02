@@ -6,6 +6,7 @@ Run: ml/.venv/bin/python ml/grading/sample_for_review.py [--size 200] [--force]
 """
 import argparse
 import csv
+import hashlib
 import random
 
 from common import REVIEW_DIR, ROOT, SOURCES_DIR, read_jsonl
@@ -14,7 +15,7 @@ OUTPUT = REVIEW_DIR / "human_review.csv"
 SYNTHETIC_SOURCES = ("synthetic_template.jsonl", "synthetic_llm.jsonl")
 COLUMNS = [
     "review_id",
-    "example_id",
+    "answer_code",
     "question",
     "reference_answer",
     "key_points",
@@ -22,6 +23,15 @@ COLUMNS = [
     "your_score_0_5",
     "notes",
 ]
+
+
+# Half the sheet comes from the test split, because human-scored test answers matter most.
+SPLIT_SHARE = {"test": 0.5, "val": 0.25, "train": 0.25}
+
+
+def answer_code(example_id: str) -> str:
+    """Hides ids such as 'tmpl-...-wrong-1', which would give the score away."""
+    return hashlib.md5(example_id.encode("utf-8")).hexdigest()[:12]
 
 
 def main() -> None:
@@ -40,16 +50,19 @@ def main() -> None:
     if not rows:
         raise SystemExit("No generated answers yet. Run make_template_answers.py first.")
 
-    # Same number of correct / partial / wrong answers, so every kind gets checked.
+    # Equal correct / partial / wrong inside each split.
     rng = random.Random(args.seed)
-    by_label = {}
+    cells = {}
     for row in rows:
-        by_label.setdefault(row["label"], []).append(row)
+        cells.setdefault((row["split"], row["label"]), []).append(row)
     sample = []
-    for position, label in enumerate(sorted(by_label)):
-        wanted = args.size // len(by_label) + (1 if position < args.size % len(by_label) else 0)
-        group = by_label[label]
-        sample.extend(rng.sample(group, min(wanted, len(group))))
+    labels = sorted({row["label"] for row in rows})
+    for split, share in SPLIT_SHARE.items():
+        target = round(args.size * share)
+        for position, label in enumerate(labels):
+            wanted = target // len(labels) + (1 if position < target % len(labels) else 0)
+            group = cells.get((split, label), [])
+            sample.extend(rng.sample(group, min(wanted, len(group))))
     rng.shuffle(sample)
 
     REVIEW_DIR.mkdir(parents=True, exist_ok=True)
@@ -60,7 +73,7 @@ def main() -> None:
             writer.writerow(
                 {
                     "review_id": number,
-                    "example_id": row["example_id"],
+                    "answer_code": answer_code(row["example_id"]),
                     "question": row["question"],
                     "reference_answer": row["reference_answer"],
                     "key_points": "\n".join(f"{i + 1}. {p}" for i, p in enumerate(row["key_points"])),

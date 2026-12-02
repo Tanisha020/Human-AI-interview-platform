@@ -53,3 +53,4 @@ coverage/
 /ml/dataset/*/candidates.csv
 /ml/.venv/
 __pycache__/
+/ml/models/

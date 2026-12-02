@@ -1,0 +1,56 @@
+{
+  "always average": {
+    "mohler": {
+      "n": 188,
+      "pearson": null,
+      "qwk": 0.0,
+      "mae": 1.0267,
+      "accuracy": 0.4255,
+      "macro_f1": 0.199
+    },
+    "synthetic_template": {
+      "n": 280,
+      "pearson": null,
+      "qwk": 0.0,
+      "mae": 2.0623,
+      "accuracy": 0.4,
+      "macro_f1": 0.1905
+    }
+  },
+  "shared words": {
+    "mohler": {
+      "n": 188,
+      "pearson": 0.4985,
+      "qwk": 0.3055,
+      "mae": 0.9945,
+      "accuracy": 0.5585,
+      "macro_f1": 0.3561
+    },
+    "synthetic_template": {
+      "n": 280,
+      "pearson": 0.8668,
+      "qwk": 0.4034,
+      "mae": 1.4475,
+      "accuracy": 0.4179,
+      "macro_f1": 0.2476
+    }
+  },
+  "sentence meaning": {
+    "mohler": {
+      "n": 188,
+      "pearson": 0.5328,
+      "qwk": 0.3288,
+      "mae": 1.0492,
+      "accuracy": 0.5106,
+      "macro_f1": 0.421
+    },
+    "synthetic_template": {
+      "n": 280,
+      "pearson": 0.8409,
+      "qwk": 0.6723,
+      "mae": 1.2749,
+      "accuracy": 0.6857,
+      "macro_f1": 0.6901
+    }
+  }
+}

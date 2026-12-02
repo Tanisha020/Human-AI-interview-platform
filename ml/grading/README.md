@@ -59,8 +59,8 @@ mkdir -p ml/raw/mohler && curl -L -o ml/raw/mohler/raw-oe-00001.parquet "https:/
 
 | Source | Examples | How the score is set |
 |---|---|---|
-| **Mohler** | 2,273 | Average of two human graders, 0–5, divided by 5 |
-| **Template** | 1,890 (6 per question) | Built from key points, so the score is exact: covered ÷ total |
+| **Mohler** | 2,260 (13 "not answered" rows removed) | Average of two human graders, 0–5, divided by 5 |
+| **Template** | 1,779 (5–6 per question) | Set by rule: key points covered ÷ total. Not checked by a person yet |
 | **LLM** (optional) | 4 per question | Ollama writes natural answers and says which key points they cover |
 | **Human** | your sample | Your own 0–5 score, divided by 5 |
 
@@ -71,8 +71,8 @@ Semantic Similarity Measures and Dependency Graph Alignments*, ACL 2011
 Answers are from a University of North Texas data-structures/C++ course; scores lean high
 (about 72% of answers are "correct"), which the synthetic answers balance out.
 
-**Template answers** — for every question: the reference answer and all key points (correct), about
-60% of the key points and 1–2 key points with a vague line (partial), another question's key points and a
+**Template answers** — for every question: all key points, plus the reference answer in training only (correct), about
+60% of the key points and 1–2 key points with a vague line (partial), another question's approach from the same split and a
 non-answer (wrong). The text is less natural than a real candidate's, which is why LLM-written and
 Mohler answers are mixed in.
 
@@ -100,7 +100,7 @@ Re-run `build_dataset.py` whenever a source changes.
 
 ## Human check (for the report)
 
-1. Create a blind sample (200 generated answers, equal correct/partial/wrong; scores are hidden):
+1. Create a blind sample (200 generated answers, half from the test split, equal correct/partial/wrong; scores and ids are hidden):
 
    ```bash
    ml/.venv/bin/python ml/grading/sample_for_review.py
@@ -124,5 +124,17 @@ Re-run `build_dataset.py` whenever a source changes.
 
 The split is decided **per question** (a fixed hash of `question_id`: 70% train, 15% val, 15% test), so
 every answer to a question lands in the same split. This stops the model from seeing a test question
-during training, which would make its accuracy look better than it really is. `build_dataset.py`
-refuses to write the files if any question appears in more than one split.
+during training, which would make its accuracy look better than it really is. Reworded repeats (for example "What is a queue?" in two Mohler exams) are listed in
+`REPEATED_QUESTIONS` in `common.py` and share a split.
+
+`build_dataset.py` refuses to write the files if the same question text or the same generated answer
+appears in more than one split. It cannot detect new reworded repeats: add those to the list by hand.
+Short human answers such as "push and pop" can still appear in more than one split.
+
+## Known limits
+
+- Template answers reuse key-point wording, so counting shared words already predicts their scores
+  fairly well. Always report Mohler, template and human-scored results separately.
+- A "wrong" template answer borrows another question's approach and may occasionally be partly right.
+- Mohler has very few wrong answers in the test split, so its wrong-answer accuracy is unreliable.
+- If you add or regroup questions, re-run every script that writes to `data/sources/`.

@@ -8,7 +8,16 @@ Run: ml/.venv/bin/python ml/grading/build_dataset.py
 """
 import json
 
-from common import DATA_DIR, ROOT, SOURCES_DIR, print_counts, read_jsonl, write_jsonl
+from common import (
+    DATA_DIR,
+    ROOT,
+    SOURCES_DIR,
+    normalise,
+    print_counts,
+    read_jsonl,
+    split_for,
+    write_jsonl,
+)
 
 SOURCE_FILES = ("mohler.jsonl", "synthetic_template.jsonl", "synthetic_llm.jsonl", "human.jsonl")
 
@@ -30,10 +39,22 @@ def main() -> None:
         raise SystemExit("Duplicate example_id found across sources.")
     splits_per_question = {}
     for row in rows:
+        if row["split"] != split_for(row["question_id"]):
+            raise SystemExit(f"{row['example_id']} has an outdated split. Re-run the script that made it.")
         splits_per_question.setdefault(row["question_id"], set()).add(row["split"])
+        splits_per_question.setdefault(normalise(row["question"]), set()).add(row["split"])
     leaking = [qid for qid, splits in splits_per_question.items() if len(splits) > 1]
     if leaking:
         raise SystemExit(f"Questions in more than one split: {leaking[:5]}")
+
+    # Generated answers must not repeat across splits. Short human answers ("push and pop") may.
+    answer_splits = {}
+    for row in rows:
+        if row["source"].startswith("synthetic"):
+            answer_splits.setdefault(normalise(row["student_answer"]), set()).add(row["split"])
+    shared = [text for text, splits in answer_splits.items() if len(splits) > 1]
+    if shared:
+        raise SystemExit(f"Generated answers in more than one split: {shared[:3]}")
 
     print(f"\nTotal {len(rows)} examples ({len(replaced)} generated answers replaced by human scores).")
     for split in ("train", "val", "test"):

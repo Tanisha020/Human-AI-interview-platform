@@ -34,7 +34,8 @@ def main() -> None:
     skipped = 0
     for record in frame.itertuples(index=False):
         answer = clean(record.student_answer)
-        if not answer:
+        # "Not answered" is a blank, not an answer to grade.
+        if not answer or answer.lower().strip(" .") == "not answered":
             skipped += 1
             continue
         # E01.Q01.A00 -> question group E01.Q01. score_avg is already on 0-5 for every exercise.
@@ -59,7 +60,7 @@ def main() -> None:
         )
 
     count = write_jsonl(OUTPUT, rows)
-    print(f"Wrote {count} Mohler examples to {OUTPUT.relative_to(ROOT)} (skipped {skipped} empty).")
+    print(f"Wrote {count} Mohler examples to {OUTPUT.relative_to(ROOT)} (skipped {skipped} blank).")
     print(f"  Questions: {len({row['question_id'] for row in rows})}")
     print_counts("Label", rows, "label")
     print_counts("Split", rows, "split")

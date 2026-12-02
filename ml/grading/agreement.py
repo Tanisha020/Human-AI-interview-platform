@@ -10,6 +10,8 @@ import csv
 
 import numpy as np
 
+from sample_for_review import answer_code
+
 from common import REVIEW_DIR, ROOT, SOURCES_DIR, label_for, make_example, read_jsonl, write_jsonl
 
 SHEET = REVIEW_DIR / "human_review.csv"
@@ -31,7 +33,7 @@ def main() -> None:
     if not SHEET.exists():
         raise SystemExit(f"No review sheet at {SHEET.relative_to(ROOT)}. Run sample_for_review.py first.")
 
-    generated = {row["example_id"]: row for name in SYNTHETIC_SOURCES for row in read_jsonl(SOURCES_DIR / name)}
+    generated = {answer_code(row["example_id"]): row for name in SYNTHETIC_SOURCES for row in read_jsonl(SOURCES_DIR / name)}
     pairs, human_rows, problems = [], [], []
     with SHEET.open(encoding="utf-8-sig") as handle:
         for row in csv.DictReader(handle):
@@ -45,9 +47,9 @@ def main() -> None:
             except ValueError:
                 problems.append(f"review_id {row['review_id']}: score must be 0-5, got {value!r}")
                 continue
-            original = generated.get(row["example_id"])
+            original = generated.get(row["answer_code"])
             if original is None:
-                problems.append(f"review_id {row['review_id']}: unknown example_id {row['example_id']}")
+                problems.append(f"review_id {row['review_id']}: unknown answer_code {row['answer_code']}")
                 continue
             pairs.append((original["score"] * 5, human, original["label"]))
             human_rows.append(
