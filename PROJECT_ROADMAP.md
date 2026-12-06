@@ -1,58 +1,40 @@
-# Human + AI Interview Platform — Phase Roadmap
+# Human + AI Interview Platform — Current Delivery Roadmap
 
-This roadmap continues the existing repository; it is not a rewrite. Core changes are committed directly to `main`. A phase is not considered fully verified until local runtime testing passes.
+Updated for the custom-model integration branch. A feature is complete only after it is connected and runtime-tested.
 
-## Core application
+## Existing platform
+- Login, roles, candidate/interviewer/admin dashboards, interview scheduling and assignment: implemented.
+- Live room, WebRTC, chat, browser speech recognition, AI voice and human controls: implemented in code; real browser/device regression remains.
+- AI evaluation persistence, human evaluation and report page: implemented in code; DB/runtime verification remains.
+- Admin monitoring and health endpoint: implemented; account editing remains future work.
 
-| Phase | Scope | Status |
-|---|---|---|
-| 1 | Project setup and base UI | Implemented; verify in final regression |
-| 2 | PostgreSQL + Prisma data model | Implemented; verify database connection |
-| 3 | Authentication and role-based dashboards | Implemented; socket ticket authorization added |
-| 4 | Interview creation, assignment, dashboards | Implemented |
-| 5 | Live interview room UI | Implemented; responsive/UX review pending |
-| 6 | WebRTC + Socket.IO synchronization | Implemented; signaling restricted to shared authenticated rooms |
-| 7 | Ollama AI interviewer | Implemented; local Ollama runtime still required |
-| 8 | Speech recognition and transcript | Implemented; browser permission/device tests pending |
-| 9 | Interview state machine | Implemented; reset and action transitions corrected |
-| 10 | Conversation memory | Implemented; reset removes active question from short-term memory |
-| 11 | AI provider and question generation | Implemented; technical-first flow and response timeout |
-| 12 | Coherent conversational interviewer | Implemented; introduction then technical questions, limited follow-ups |
-| 13 | Speech-to-text | Implemented; Edge/Chrome runtime verification pending |
-| 14 | AI text-to-speech | Implemented; interviewer controls AI voice |
-| 15 | Human controls | Implemented; control-action mapping fixed, reset blank behavior fixed |
-| 16 | Real-time synchronization | Implemented; server state remains authoritative |
-| 17 | Ordered persistent transcript | Implemented; live interim text is not persisted |
+## Custom model and question bank
+- Question schema and 315-question DSA bank: present.
+- Grading dataset with question-group split and round-one training result: present.
+- Round-two Colab notebook and cross-validation procedure: present; training run and winner artifact must be produced in Colab.
+- Custom FastAPI grader serving code: added; it requires a downloaded trained checkpoint in `ml/models/grader-round2`.
+- TypeScript custom-grader client and provider switch: added. Set `AI_PROVIDER=hybrid` to use custom scoring and Ollama for question wording.
+- Adaptive DSA question-bank selector: added to Socket.IO. Set `QUESTION_SOURCE=bank` to source technical questions from the DSA bank. It starts at the configured interview difficulty, then adjusts after two recent scores (>=8 raises one level; <5 lowers one level) and avoids repeated IDs.
+- The selector supports optional `INTERVIEW_QUESTION_TOPIC`; the current interview creation page does not yet expose a topic dropdown.
+- The regression grader predicts one overall score. It does not independently produce real dimension scores, strength/weakness text or adaptive follow-ups; use human evaluation for those.
 
-## Evaluation, reports, administration
+## Not yet independently completed
+1. Run round-two notebook on Colab and download/extract the checkpoint to `ml/models/grader-round2`.
+2. Run the service and verify `/health` and `/grade` with that checkpoint.
+3. Evaluate held-out `test.jsonl` once after selecting the training setup; save metrics and a model card.
+4. Complete human scoring for the review CSV and report actual model/human agreement.
+5. Add a topic selector and sandboxed coding test execution; arbitrary candidate code execution is not enabled by this branch.
+6. Run local npm tests, dataset validation, typecheck, lint, Next build, two-browser/WebRTC/microphone regression and DB persistence checks.
+7. Finish rate limiting, stale-room cleanup, admin account editing, privacy/deployment documentation and production deployment.
 
-| Phase | Scope | Status |
-|---|---|---|
-| 18 | Persist AI answer evaluations with dimension scores | Implemented; database/runtime verification pending |
-| 19 | Human interviewer evaluation | Implemented in completed-room UI and authenticated API |
-| 20 | Final interview report | Implemented: aggregate report persistence, authorized API, room viewer |
-| 21 | Admin monitoring | Implemented dynamic counts and recent interview table; account-editing tools remain future work |
-| 22 | Security and privacy | In progress: signed expiring room tickets, DB-backed room membership, authorized controls/chat/signaling, authorized report/evaluation APIs; rate limits and broader privacy controls remain |
-| 23 | Failure recovery | In progress: bounded Ollama timeout, async stale-result guards, environment bootstrap, database/Ollama health endpoint; reconnect retry/backoff and stale-room cleanup remain |
-| 24 | End-to-end tests | In progress: state-machine regression tests and manual-only GitHub Actions for tests/typecheck/lint; real two-browser/device regression remains |
-| 25 | Final UX, documentation, deployment | In progress: configurable app/socket URLs, environment example, Windows setup README, admin dashboard and final-report viewer; production deployment guide and full UI polish remain |
+## Custom model environment
+```env
+AI_PROVIDER=hybrid
+CUSTOM_MODEL_URL=http://127.0.0.1:8000
+CUSTOM_MODEL_FALLBACK=ollama
+QUESTION_SOURCE=bank
+INTERVIEW_QUESTION_TOPIC=
+MODEL_DIR=ml/models/grader-round2
+```
 
-## Regression checklist
-
-- Reset Question immediately leaves the active-question panel blank on both participants.
-- Next Question after reset uses the same question slot instead of skipping the number.
-- Introduction answer advances to technical questioning.
-- AI voice can be enabled only by the interviewer and does not block text-based interviewing.
-- Candidate and interviewer speech appear with the correct speaker labels.
-- Human takeover stops AI speech; Return to AI generates the next question.
-- End Interview persists completion and creates/refreshes a report.
-- Human evaluation saves and refreshes the report.
-- Unauthorized or expired Socket.IO room tickets are rejected.
-- Microphone, camera, screen share, transcript, report viewer, and Leave actions are checked in two browser windows.
-
-## Environment notes
-
-- `NEXT_PUBLIC_SOCKET_URL` optionally overrides the Socket.IO server URL (defaults to `http://localhost:3001`).
-- `NEXT_PUBLIC_APP_URL` optionally overrides the allowed browser origin (defaults to `http://localhost:3000`).
-- The Next.js app and Socket.IO server must share `SOCKET_AUTH_SECRET`, `AUTH_SECRET`, or `NEXTAUTH_SECRET` for signed room tickets.
-- Local AI question generation requires Ollama at `OLLAMA_BASE_URL` (default `http://localhost:11434`) and the configured model (default `qwen2.5:3b`).
+The custom model is a fine-tuned pretrained encoder, not a model trained from scratch. Keep the held-out test set out of training and validation. Do not report custom scoring or final test evaluation as complete until the checkpoint and evaluation run exist.
