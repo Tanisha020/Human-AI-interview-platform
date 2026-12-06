@@ -1,4 +1,4 @@
-"""FastAPI serving endpoint for a fine-tuned 0..1 regression model."""
+"""FastAPI serving endpoint for the project's fine-tuned regression grader."""
 import os
 from pathlib import Path
 from typing import Any
@@ -18,6 +18,7 @@ class GradeRequest(BaseModel):
     question: str = Field(min_length=1, max_length=5000)
     reference_answer: str = Field(default="", max_length=10000)
     answer: str = Field(min_length=1, max_length=10000)
+    key_points: list[str] = Field(default_factory=list, max_length=30)
 
 @app.on_event("startup")
 def load_model() -> None:
@@ -26,7 +27,8 @@ def load_model() -> None:
         raise RuntimeError(f"Model checkpoint not found: {MODEL_DIR}")
     tokenizer = AutoTokenizer.from_pretrained(str(MODEL_DIR))
     model = AutoModelForSequenceClassification.from_pretrained(str(MODEL_DIR))
-    model.to(DEVICE); model.eval()
+    model.to(DEVICE)
+    model.eval()
 
 @app.get("/health")
 def health() -> dict[str, Any]:
@@ -37,12 +39,20 @@ def health() -> dict[str, Any]:
 def grade(request: GradeRequest) -> dict[str, Any]:
     if model is None or tokenizer is None:
         raise HTTPException(status_code=503, detail="Model is not loaded.")
-    first = f"Question: {request.question} Reference: {request.reference_answer}"
+    # This matches train_grader.py: question + reference in the first sequence,
+    # candidate response in the second sequence.
+    reference = request.reference_answer
+    if request.key_points:
+        reference = f"{reference} Key points: {'; '.join(request.key_points)}"
+    first = f"Question: {request.question} Reference: {reference}"
     inputs = tokenizer(first, request.answer, truncation="longest_first", max_length=MAX_LENGTH, return_tensors="pt").to(DEVICE)
     prediction = torch.sigmoid(model(**inputs).logits.reshape(-1)[0]).item()
     score = round(max(0.0, min(1.0, prediction)) * 10, 1)
-    return {"score_0_10": score, "strengths": [], "weaknesses": [],
-            "feedback": "Score predicted by the fine-tuned answer grader. Human review should be used for qualitative dimensions.",
-            "dimensions": {key: score for key in ("technicalKnowledge","problemSolving","communication","relevance","confidence","behavioral","jobSkills")},
-            "shouldFollowUp": False}
-
+    return {
+        "score_0_10": score,
+        "strengths": [],
+        "weaknesses": [],
+        "feedback": "Score predicted by the fine-tuned answer grader. Use human review for qualitative feedback.",
+        "dimensions": {key: score for key in ("technicalKnowledge","problemSolving","communication","relevance","confidence","behavioral","jobSkills")},
+        "shouldFollowUp": False,
+    }
