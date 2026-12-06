@@ -5,6 +5,7 @@ import { prisma } from "../../lib/db/prisma";
 import { verifySocketTicket } from "../../lib/socket-ticket";
 
 import { generateAIQuestion, analyzeCandidateAnswer } from "../ai/ai-service";
+import { selectNextQuestion } from "../ai/question-bank";
 
 import type { InterviewContext } from "../ai/ai-provider";
 import {
@@ -56,6 +57,8 @@ type ConversationMessage = {
 const interviewConversations = new Map<string, ConversationMessage[]>();
 const questionGenerationVersion = new Map<string, number>();
 const followUpQuestionTexts = new Map<string, Set<string>>();
+const usedQuestionBankIds = new Map<string, Set<string>>();
+const recentAnswerScores = new Map<string, number[]>();
 
 function hasAskedFollowUp(roomId: string, question: string): boolean {
   return followUpQuestionTexts.get(roomId)?.has(question) ?? false;
@@ -163,6 +166,34 @@ async function buildAIContext(roomId: string): Promise<InterviewContext> {
   };
 }
 
+async function generateQuestionFromBank(roomId: string): Promise<boolean> {
+  const topic = process.env.INTERVIEW_QUESTION_TOPIC || "";
+  const interview = await prisma.interview.findUnique({
+    where: { id: roomId },
+    select: { difficulty: true },
+  });
+  if (!interview) return false;
+
+  const used = usedQuestionBankIds.get(roomId) ?? new Set<string>();
+  const selection = selectNextQuestion({
+    configuredDifficulty: (interview.difficulty || "MEDIUM") as "EASY" | "MEDIUM" | "HARD",
+    recentScores: recentAnswerScores.get(roomId) ?? [],
+    topic: topic || undefined,
+    excludedQuestionIds: [...used],
+  });
+  if (!selection) return false;
+
+  used.add(selection.question.id);
+  usedQuestionBankIds.set(roomId, used);
+  const text = selection.question.question;
+  const persisted = await persistQuestion(roomId, text, "TECHNICAL");
+  const state = setCurrentQuestion(roomId, text);
+  addConversationMessage(roomId, { speaker: "AI", text });
+  io.to(roomId).emit("ai:question", { question: text, questionId: selection.question.id, topic: selection.question.topic, difficulty: selection.nextDifficulty, reason: selection.reason, type: selection.question.type });
+  io.to(roomId).emit("interview:state", state);
+  return Boolean(persisted) || true;
+}
+
 // =========================================================
 // GENERATE AI QUESTION
 // =========================================================
@@ -174,6 +205,11 @@ async function generateAndSendAIQuestion(roomId: string) {
     console.log(`Generating real AI question | room: ${roomId}`);
 
     const context = await buildAIContext(roomId);
+    const useQuestionBank = (process.env.QUESTION_SOURCE || "ollama").toLowerCase() === "bank";
+    if (useQuestionBank) {
+      const selected = await generateQuestionFromBank(roomId);
+      if (selected) return { question: getInterviewState(roomId).currentQuestion || "", type: "TECHNICAL" as const };
+    }
     const question = await generateAIQuestion(context);
 
     // A reset, human takeover, or end-interview action invalidates this
@@ -233,7 +269,7 @@ async function generateAndSendAIQuestion(roomId: string) {
     console.error("Real AI question generation failed:", error);
     io.to(roomId).emit("ai:error", {
       message:
-        "The AI interviewer could not generate a question. Check that Ollama is running and the configured model is available.",
+        "The AI interviewer could not generate a question. Check the selected question source and its service configuration.",
     });
 
     const latestState = getInterviewState(roomId);
@@ -396,6 +432,8 @@ io.on("connection", (socket) => {
       // Reset conversation for this interview
       interviewConversations.set(roomId, []);
       followUpQuestionTexts.delete(roomId);
+      usedQuestionBankIds.delete(roomId);
+      recentAnswerScores.delete(roomId);
 
       // Start with a fixed introduction question.
       // Do not let the AI jump directly into projects or technical questions.
@@ -769,7 +807,7 @@ socket.on(
         // Show THINKING state
         io.to(roomId).emit("interview:state", state);
 
-        console.log(`AI analyzing answer with Ollama | room: ${roomId}`);
+        console.log(`AI analyzing answer with ${process.env.AI_PROVIDER || "ollama"} | room: ${roomId}`);
 
         // Build context BEFORE analysis
         const context = await buildAIContext(roomId);
@@ -787,6 +825,10 @@ socket.on(
         ) {
           return;
         }
+
+        const scores = recentAnswerScores.get(roomId) ?? [];
+        scores.push(analysis.score);
+        recentAnswerScores.set(roomId, scores.slice(-10));
 
         console.log(`AI score: ${analysis.score}/10`);
 
@@ -1055,6 +1097,8 @@ socket.on(
     // Clean AI memory when nobody remains
     if (participantCount === 0) {
       interviewConversations.delete(roomId);
+      usedQuestionBankIds.delete(roomId);
+      recentAnswerScores.delete(roomId);
     }
   });
 
