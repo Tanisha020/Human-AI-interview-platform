@@ -5,7 +5,7 @@ import { prisma } from "../../lib/db/prisma";
 import { verifySocketTicket } from "../../lib/socket-ticket";
 
 import { generateAIQuestion, analyzeCandidateAnswer } from "../ai/ai-service";
-import { selectNextQuestion } from "../ai/question-bank";
+import { getBankQuestionByText, selectNextQuestion } from "../ai/question-bank";
 
 import type { InterviewContext } from "../ai/ai-provider";
 import {
@@ -811,9 +811,13 @@ socket.on(
 
         // Build context BEFORE analysis
         const context = await buildAIContext(roomId);
+        const bankQuestion = getBankQuestionByText(answeredQuestion);
+        const gradingContext: InterviewContext = bankQuestion
+          ? { ...context, jobDescription: `${context.jobDescription || ""}\nReference answer: ${bankQuestion.reference_answer}\nKey points: ${bankQuestion.key_points.join("; ")}` }
+          : context;
 
         // REAL AI ANALYSIS
-        const analysis = await analyzeCandidateAnswer(context, answer);
+        const analysis = await analyzeCandidateAnswer(gradingContext, answer);
 
         // If the interviewer reset the question or took over while the model
         // was evaluating, discard this stale result instead of changing turns.
