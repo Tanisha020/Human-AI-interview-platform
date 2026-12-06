@@ -28,3 +28,9 @@ export function selectNextQuestion(options:{questions?:BankQuestion[];configured
  if(!available.length)return null; const selected=[...available].sort((a,b)=>a.id.localeCompare(b.id))[0]; return{question:selected,nextDifficulty:decision.difficulty,reason:decision.reason};
 }
 export function resetQuestionBankCache(){cachedQuestions=null;cachedMtime=0;}
+
+export function getBankQuestionByText(questionText: string): BankQuestion | null {
+  const normalized = questionText.trim().toLowerCase();
+  if (!normalized) return null;
+  return loadQuestionBank().find((item) => item.question.trim().toLowerCase() === normalized) ?? null;
+}
