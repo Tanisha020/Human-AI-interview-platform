@@ -9,12 +9,13 @@
     "lint": "eslint",
     "socket": "tsx server/socket/bootstrap.ts",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/interview-engine.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "dataset:validate": "tsx ml/dataset/validate.ts",
     "dataset:import": "tsx ml/dataset/import-leetcode.ts",
     "dataset:draft": "tsx ml/dataset/draft-candidates.ts",
     "dataset:promote": "tsx ml/dataset/promote-candidates.ts",
-    "dataset:csv": "tsx ml/dataset/export-csv.ts"
+    "dataset:csv": "tsx ml/dataset/export-csv.ts",
+    "ml:service": "python -m uvicorn ml.grading.model_service:app --host 127.0.0.1 --port 8000"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

@@ -1,10 +1,10 @@
 name: Quality checks
-
-# Temporarily manual-only while the first CI failures are diagnosed.
-# This prevents every commit to main from sending another failure email.
 on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
-
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -13,20 +13,14 @@ jobs:
       AUTH_SECRET: ci-only-secret-for-build-validation
       NEXTAUTH_SECRET: ci-only-secret-for-build-validation
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Generate Prisma client
-        run: npx prisma generate
-      - name: State-machine regression tests
-        run: npm test
-      - name: TypeScript check
-        run: npm run typecheck
-      - name: ESLint
-        run: npm run lint
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npm test
+      - run: npm run dataset:validate
+      - run: npm run typecheck
+      - run: npm run lint

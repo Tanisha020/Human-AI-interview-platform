@@ -42,3 +42,15 @@ The round 2 check questions include the training questions of round 1, so compar
 through setup `plain/all`. Report the mean and spread over seeds, and use the test data once, at the end.
 
 The grader is an existing language model fine-tuned on our data. It is not trained from scratch.
+
+## Serving the trained checkpoint
+
+After the Colab notebook completes and you extract `grader-round2.zip` into `ml/models/grader-round2`, run:
+
+```powershell
+pip install -r ml/grading/requirements-service.txt
+$env:MODEL_DIR="ml/models/grader-round2"
+python -m uvicorn ml.grading.model_service:app --host 127.0.0.1 --port 8000
+```
+
+Check `http://127.0.0.1:8000/health`. The model predicts a score on its training scale (0..1), returned as 0..10 for the interview platform. It does not independently predict dimension scores or qualitative strengths and weaknesses.
