@@ -58,8 +58,12 @@ def label_for(score: float) -> str:
     return "wrong"
 
 
+def group_of(question_id: str) -> str:
+    return _GROUP_KEY.get(question_id, question_id)
+
+
 def same_group(a: str, b: str) -> bool:
-    return _GROUP_KEY.get(a, a) == _GROUP_KEY.get(b, b)
+    return group_of(a) == group_of(b)
 
 
 def split_for(group_key: str) -> str:
