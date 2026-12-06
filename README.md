@@ -1,6 +1,6 @@
 # Human + AI Interview Platform
 
-A real-time interview application where a human interviewer and an AI interviewer work in the same interview room. The project uses Next.js/React, TypeScript, Socket.IO, WebRTC, Prisma/PostgreSQL, Auth.js, and a local Ollama model.
+A real-time interview application where a human interviewer and an AI interviewer work in the same interview room. The project uses Next.js/React, TypeScript, Socket.IO, WebRTC, Prisma/PostgreSQL, Auth.js, a local Ollama interviewer, and an optional fine-tuned custom answer grader.
 
 ## Main features
 
@@ -13,13 +13,14 @@ A real-time interview application where a human interviewer and an AI interviewe
 - Human takeover, return-to-AI, next-question, reset-question, and end-interview controls.
 - Persisted AI evaluation, human interviewer evaluation, and final report.
 - Signed, expiring Socket.IO room tickets and database-backed room authorization.
-- Health endpoint for PostgreSQL and Ollama readiness.
+- Health endpoint for PostgreSQL, Ollama, and the optional custom grader.
 
 ## Requirements
 
 - Node.js 20 or newer
 - PostgreSQL
-- Ollama installed locally (or a compatible reachable Ollama service)
+- Ollama installed locally for question generation / fallback
+- Python 3.10+ and the custom grader checkpoint for custom scoring
 - Microsoft Edge or Google Chrome recommended for browser speech recognition
 
 ## Local setup (Windows PowerShell)
@@ -125,3 +126,19 @@ Open [http://localhost:3000/api/health](http://localhost:3000/api/health). It re
 GitHub Actions is temporarily manual-only while CI is being stabilized, so code pushes do not trigger repeated failure notifications. Run **Actions → Quality checks → Run workflow** when you want to validate the state-machine tests, TypeScript check, and ESLint. The application still needs a real local regression using two browser windows to verify microphone permissions, transcript synchronization, WebRTC, Ollama responses, database writes, and final report behavior. Do not treat a successful static check as proof of the full real-time flow.
 
 See [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) for phase status and the remaining work.
+
+## Custom model mode
+
+The custom answer grader is served by FastAPI and loaded from `ml/models/grader-round2`. The checkpoint is produced by the round-two Colab notebook and is not committed to Git.
+
+After extracting the downloaded grader package, run:
+
+```powershell
+pip install -r ml/grading/requirements-service.txt
+$env:MODEL_DIR="ml/models/grader-round2"
+python -m uvicorn ml.grading.model_service:app --host 127.0.0.1 --port 8000
+```
+
+Set `AI_PROVIDER=hybrid` to use the custom grader for answer scores while Ollama generates question wording and remains the fallback. Set `CUSTOM_MODEL_FALLBACK=off` only after verifying the custom service. Set `QUESTION_SOURCE=bank` to ask technical questions from the 315-question DSA bank; the existing spoken introduction remains unchanged.
+
+The model predicts one overall score. The service currently returns that score in each displayed dimension and neutral qualitative feedback; these are not separately trained dimension predictions. See `PROJECT_ROADMAP.md` for remaining training and runtime checks.
