@@ -69,14 +69,14 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> 
             return True
 
     if "stops when the pointers meet or cross" in normalized_point:
-        compact = re.sub(r"\\s+", "", answer)
+        compact = compact_answer
         if (
             "left>=right" in compact or "left>right" in compact
             or ("until" in candidate_tokens and "left" in candidate_tokens and "right" in candidate_tokens)
         ):
             return True
 
-    has_last_kept_index = bool(re.search(r"nums\\s*\\[\\s*k\\s*-\\s*1\\s*\\]", answer))
+    has_last_kept_index = "nums[k-1]" in compact_answer
     if "compares with the last kept value" in normalized_point:
         if has_last_kept_index or "last kept" in answer or "previous unique" in answer:
             return True
