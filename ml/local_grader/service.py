@@ -115,19 +115,18 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     for point in request.key_points:
         (covered if point_is_covered(point, candidate, candidate_tokens) else missing).append(point)
 
-    # Blend the trained regressor with explicit rubric coverage. The rubric
-    # prevents the model from returning nearly identical midpoint scores for
-    # answers with clearly different completeness. Keep the ML prediction as
-    # a secondary signal rather than presenting it as the sole judge.
+    # Explicit rubric evidence is the primary signal. The TF-IDF/Ridge model
+    # is trained on synthetic rubric-derived examples, so it must not outweigh
+    # clear evidence in a candidate's answer.
     rubric_coverage = len(covered) / max(1, len(request.key_points))
-    combined = (0.75 * rubric_coverage) + (0.25 * predicted)
+    combined = (0.90 * rubric_coverage) + (0.10 * predicted)
     score = round(max(0.0, min(1.0, combined)) * 10, 1)
 
     strengths = [f"Addresses: {point}" for point in covered[:3]]
     weaknesses = [f"Could explain: {point}" for point in missing[:3]]
     feedback = (
         f"The local DSA model estimated {score}/10. "
-        f"{len(covered)} of {len(request.key_points)} rubric points are covered. Score blends rubric coverage with the trained model prediction."
+        f"{len(covered)} of {len(request.key_points)} rubric points are covered. Score uses 90% rubric coverage and 10% model estimate."
         if request.key_points
         else f"The local DSA model estimated {score}/10 from the question, reference answer and candidate response."
     )
