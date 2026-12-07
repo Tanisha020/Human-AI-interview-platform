@@ -59,6 +59,10 @@ export async function GET(_request: Request, context: RouteContext) {
         : [];
     });
     const aiOverallScore = roundScore(aiScoreValues);
+    const aiBehavioralValues = aiEvaluations
+      .filter((evaluation) => evaluation.answer?.question.type === "BEHAVIORAL")
+      .map((evaluation) => evaluation.behavioral);
+    const aiBehavioralScore = roundScore(aiBehavioralValues);
     const hasBehavioralQuestion = report.interview.questions.some(
       (question) => question.type === "BEHAVIORAL",
     );
@@ -89,7 +93,7 @@ export async function GET(_request: Request, context: RouteContext) {
       combinedOverallScore >= 5 ? "Developing — focus on the improvement areas" :
       "Further review recommended";
     const evaluatedAnswerCount = new Set(aiEvaluations.map((evaluation) => evaluation.answerId)).size;
-    const summary = `Reviewed ${report.interview.answers.length} submitted answer(s). ${evaluatedAnswerCount} answer(s) received an AI evaluation. The combined score weights AI technical answer quality and human-rated competencies equally. Answers without an evaluation are not counted as zero.`;
+    const summary = `Reviewed ${report.interview.answers.length} submitted answer(s). ${evaluatedAnswerCount} answer(s) received an AI evaluation. The combined score weights AI technical answer quality and human-rated competencies equally. The opening introduction is assessed separately for communication and behavioral competencies. Answers without an evaluation are not counted as zero.`;
     const reportFields = {
       id: report.id,
       interviewId: report.interviewId,
@@ -101,7 +105,7 @@ export async function GET(_request: Request, context: RouteContext) {
     };
 
     return NextResponse.json({
-      report: { ...reportFields, overallScore: combinedOverallScore, aiOverallScore, humanOverallScore, humanCompetencyScore, combinedOverallScore, recommendation, summary },
+      report: { ...reportFields, overallScore: combinedOverallScore, aiOverallScore, aiBehavioralScore, humanOverallScore, humanCompetencyScore, combinedOverallScore, recommendation, summary },
     });
   } catch (error) {
     console.error("Fetch interview report failed:", error);
