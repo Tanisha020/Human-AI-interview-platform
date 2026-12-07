@@ -54,9 +54,9 @@ export async function GET(_request: Request, context: RouteContext) {
       : null;
     const aiScoreValues = aiEvaluations.flatMap((evaluation) => {
       const type = evaluation.answer?.question.type;
-      if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") return [evaluation.technicalKnowledge];
-      if (type === "BEHAVIORAL") return [evaluation.communication, evaluation.relevance, evaluation.confidence, evaluation.behavioral, evaluation.jobSkills];
-      return [];
+      return type === "TECHNICAL" || type === "PROBLEM_SOLVING"
+        ? [evaluation.technicalKnowledge]
+        : [];
     });
     const aiOverallScore = roundScore(aiScoreValues);
     const hasBehavioralQuestion = report.interview.questions.some(
