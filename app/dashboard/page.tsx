@@ -208,24 +208,6 @@ export default async function CandidateDashboardPage() {
           )}
         </section>
 
-        {/* Practice */}
-        <section className="mt-10">
-          <div className="rounded-xl border bg-white p-6 shadow-sm">
-            <h2 className="text-xl font-bold text-slate-900">
-              Practice Interviews
-            </h2>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Practice with our AI interviewer and improve your interview
-              skills.
-            </p>
-
-            <p className="mt-4 text-sm text-slate-500">
-              Self-guided practice mode is not available yet. Your assigned interviews appear above.
-            </p>
-          </div>
-        </section>
-
         {/* Reports */}
         <section id="reports" className="mt-6 scroll-mt-6">
           <div className="rounded-xl border bg-white p-6 shadow-sm">
