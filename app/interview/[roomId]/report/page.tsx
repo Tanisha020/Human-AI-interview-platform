@@ -114,7 +114,9 @@ export default async function InterviewReportPage({ params }: PageProps) {
       return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
     }
     if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
-      return ["technicalKnowledge", "problemSolving", "relevance"];
+      // The current local DSA model produces one rubric-based answer-quality
+      // score. Do not duplicate that single prediction across several metrics.
+      return ["technicalKnowledge"];
     }
     return ["relevance"];
   }
@@ -131,7 +133,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
     const applicable = evaluatedAnswers.filter((item) => applicableAIDimensions(item.question.type).includes(key));
     const values = applicable.map((item) => item.evaluation![key]);
     const score = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
-    return { key, label, score, count: values.length };
+    return { key, label: key === "technicalKnowledge" ? "Technical answer quality" : label, score, count: values.length };
   }).filter((dimension) => dimension.count > 0);
   const strengths = [...new Set(evaluatedAnswers.flatMap((item) => safeLines(item.evaluation?.strengths)))].slice(0, 8);
   const improvements = [...new Set(evaluatedAnswers.flatMap((item) => safeLines(item.evaluation?.weaknesses)))].slice(0, 8);
