@@ -77,8 +77,10 @@ export default async function InterviewReportPage({ params }: PageProps) {
             },
           },
           evaluations: {
-            where: { source: "AI" },
-            include: { answer: { include: { question: true } } },
+            include: {
+              answer: { include: { question: true } },
+              evaluator: { select: { name: true } },
+            },
             orderBy: { createdAt: "asc" },
           },
         },
@@ -98,32 +100,57 @@ export default async function InterviewReportPage({ params }: PageProps) {
     }),
   );
   const evaluatedAnswers = answers.filter((item) => item.evaluation);
+  const humanEvaluations = report.interview.evaluations
+    .filter((item) => item.source === "HUMAN")
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  const latestHumanEvaluation = humanEvaluations[0] ?? null;
   const sectionNames = [...new Set(answers.map((item) => item.section))];
+
+  // The local DSA model only estimates technical knowledge, problem solving,
+  // and relevance. Do not present database fallback values as AI assessments
+  // of confidence, communication, or job skills.
+  function applicableAIDimensions(type: string): DimensionKey[] {
+    if (type === "BEHAVIORAL") {
+      return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
+    }
+    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
+      return ["technicalKnowledge", "problemSolving", "relevance"];
+    }
+    return ["relevance"];
+  }
   const sections = sectionNames.map((name) => {
     const items = evaluatedAnswers.filter((item) => item.section === name && item.evaluation);
     const scores = items.flatMap((item) => {
       const e = item.evaluation!;
-      const values = [e.technicalKnowledge, e.problemSolving, e.communication, e.relevance, e.confidence, e.jobSkills];
-      if (item.question.type === "BEHAVIORAL") values.push(e.behavioral);
-      return values;
+      return applicableAIDimensions(item.question.type).map((key) => e[key]);
     });
     const score = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
     return { name, score, evaluated: items.length, total: answers.filter((item) => item.section === name).length };
   });
   const dimensionScores = DIMENSIONS.map(([key, label]) => {
-    const applicable = evaluatedAnswers.filter((item) => key !== "behavioral" || item.question.type === "BEHAVIORAL");
-    const values = applicable.map((item) => item.evaluation![key as DimensionKey]);
+    const applicable = evaluatedAnswers.filter((item) => applicableAIDimensions(item.question.type).includes(key));
+    const values = applicable.map((item) => item.evaluation![key]);
     const score = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
-    return { key, label, score };
-  });
+    return { key, label, score, count: values.length };
+  }).filter((dimension) => dimension.count > 0);
   const strengths = [...new Set(evaluatedAnswers.flatMap((item) => safeLines(item.evaluation?.strengths)))].slice(0, 8);
   const improvements = [...new Set(evaluatedAnswers.flatMap((item) => safeLines(item.evaluation?.weaknesses)))].slice(0, 8);
   const overallValues = evaluatedAnswers.flatMap((item) => {
     const e = item.evaluation!;
-    const values = [e.technicalKnowledge, e.problemSolving, e.communication, e.relevance, e.confidence, e.jobSkills];
-    if (item.question.type === "BEHAVIORAL") values.push(e.behavioral);
-    return values;
+    return applicableAIDimensions(item.question.type).map((key) => e[key]);
   });
+  const humanDimensionKeys: DimensionKey[] = [
+    "technicalKnowledge", "problemSolving", "communication", "relevance",
+    "confidence", "behavioral", "jobSkills",
+  ];
+  const humanValues = latestHumanEvaluation
+    ? humanDimensionKeys
+        .filter((key) => key !== "behavioral" || answers.some((item) => item.question.type === "BEHAVIORAL"))
+        .map((key) => latestHumanEvaluation[key])
+    : [];
+  const humanOverall = humanValues.length
+    ? Math.round((humanValues.reduce((a, b) => a + b, 0) / humanValues.length) * 10) / 10
+    : null;
   const overall = overallValues.length
     ? Math.round((overallValues.reduce((a, b) => a + b, 0) / overallValues.length) * 10) / 10
     : null;
@@ -137,7 +164,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const questionCount = report.interview.questions.length;
   const answerCount = answers.length;
   const evaluationCount = evaluatedAnswers.length;
-  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. The overall score averages the applicable dimensions from evaluated answers; answers without an evaluation are not counted as zero. Behavioral scoring is included only for questions marked behavioral.`;
+  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI scores include only dimensions supported by the DSA grader; communication, confidence, and job skills are not inferred from its technical score. Answers without an evaluation are not counted as zero.`;
 
   return (
     <main className="min-h-screen bg-[#05080d] text-slate-100">
@@ -231,6 +258,51 @@ export default async function InterviewReportPage({ params }: PageProps) {
           </div>
         </section>
 
+        <section className="mt-8 rounded-2xl border border-blue-400/20 bg-[#0b111b] p-5 sm:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold">Human interviewer evaluation</h2>
+              <p className="mt-1 text-sm text-slate-400">The interviewer's independent assessment is shown separately from the AI grader.</p>
+            </div>
+            <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-xs font-semibold text-blue-200">
+              {latestHumanEvaluation ? "Submitted by interviewer" : "Not submitted"}
+            </span>
+          </div>
+          {latestHumanEvaluation ? (
+            <>
+              <div className="mt-5 flex flex-wrap items-end gap-3">
+                <div>
+                  <p className="text-xs text-slate-400">Human overall score</p>
+                  <p className="mt-1 text-3xl font-bold text-blue-200">{humanOverall?.toFixed(1) ?? "—"}<span className="text-base text-slate-500">/10</span></p>
+                </div>
+                <p className="text-xs text-slate-500">
+                  {latestHumanEvaluation.evaluator?.name ? `Evaluator: ${latestHumanEvaluation.evaluator.name} · ` : ""}
+                  {new Date(latestHumanEvaluation.createdAt).toLocaleString()}
+                </p>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {humanDimensionKeys
+                  .filter((key) => key !== "behavioral" || answers.some((item) => item.question.type === "BEHAVIORAL"))
+                  .map((key) => {
+                    const label = DIMENSIONS.find(([dimensionKey]) => dimensionKey === key)?.[1] ?? key;
+                    const value = latestHumanEvaluation[key];
+                    return <div key={key} className="rounded-xl border border-white/10 bg-black/20 p-3">
+                      <p className="text-xs text-slate-400">{label}</p>
+                      <p className={`mt-1 text-lg font-semibold ${scoreColor(value)}`}>{value}/10</p>
+                    </div>;
+                  })}
+              </div>
+              {latestHumanEvaluation.feedback && <p className="mt-4 text-sm leading-6 text-slate-300"><span className="font-semibold text-blue-200">Interviewer feedback: </span>{latestHumanEvaluation.feedback}</p>}
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                {safeLines(latestHumanEvaluation.strengths).length > 0 && <div><p className="text-xs font-semibold text-emerald-200">Human-identified strengths</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">{safeLines(latestHumanEvaluation.strengths).map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
+                {safeLines(latestHumanEvaluation.weaknesses).length > 0 && <div><p className="text-xs font-semibold text-amber-200">Human-identified improvement areas</p><ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">{safeLines(latestHumanEvaluation.weaknesses).map((item, i) => <li key={i}>{item}</li>)}</ul></div>}
+              </div>
+            </>
+          ) : (
+            <p className="mt-4 text-sm text-slate-400">No human interviewer evaluation has been saved for this interview yet.</p>
+          )}
+        </section>
+
         <section className="mt-8">
           <h2 className="text-xl font-bold">Answer-by-answer review</h2>
           <p className="mt-1 text-sm text-slate-400">Feedback stays tied to the actual question and submitted answer, rather than merging unrelated comments into one long paragraph.</p>
@@ -239,7 +311,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
               <article key={answer.id} className="rounded-2xl border border-white/10 bg-[#0b111b] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Question {index + 1} · {question.type.toLowerCase().replaceAll("_", " ")}</p>
-                  <span className={`rounded-full border border-white/10 px-3 py-1 text-xs font-semibold ${evaluation ? scoreColor((evaluation.technicalKnowledge + evaluation.problemSolving + evaluation.communication + evaluation.relevance + evaluation.confidence + evaluation.jobSkills) / 6) : "text-slate-400"}`}>{evaluation ? "Evaluated" : "Not evaluated"}</span>
+                  <span className={`rounded-full border border-white/10 px-3 py-1 text-xs font-semibold ${evaluation ? scoreColor(applicableAIDimensions(question.type).reduce((sum, key) => sum + evaluation[key], 0) / applicableAIDimensions(question.type).length) : "text-slate-400"}`}>{evaluation ? "AI evaluated" : "Not evaluated"}</span>
                 </div>
                 <h3 className="mt-3 font-semibold leading-6">{question.question}</h3>
                 <div className="mt-4 rounded-xl bg-black/25 p-4">
@@ -249,7 +321,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
                 {evaluation ? (
                   <>
                     <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                      {DIMENSIONS.filter(([key]) => key !== "behavioral" || question.type === "BEHAVIORAL").map(([key, label]) => (
+                      {DIMENSIONS.filter(([key]) => applicableAIDimensions(question.type).includes(key)).map(([key, label]) => (
                         <div key={key} className="rounded-lg border border-white/10 p-3">
                           <p className="text-xs text-slate-400">{label}</p>
                           <p className={`mt-1 font-semibold ${scoreColor(evaluation[key as DimensionKey])}`}>{evaluation[key as DimensionKey]}/10</p>
