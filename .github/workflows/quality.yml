@@ -20,6 +20,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx prisma generate
+      - name: Validate local grader Python syntax
+        run: python3 -m py_compile ml/local_grader/train.py ml/local_grader/service.py
       - run: npm test
       - run: npm run dataset:validate
       - run: npm run typecheck
