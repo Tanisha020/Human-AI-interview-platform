@@ -200,6 +200,13 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const questionCount = report.interview.questions.length;
   const answerCount = answers.length;
   const evaluationCount = evaluatedAnswers.length;
+  const legacyEvaluationCount = evaluatedAnswers.filter((item) =>
+    item.evaluation?.feedback?.includes("Score blends rubric coverage with trained model prediction.") ||
+    item.evaluation?.feedback?.includes("90% rubric coverage and 10% model estimate"),
+  ).length;
+  const unscoredIntroductionCount = answers.filter((item) =>
+    isIntroductionQuestion(item.question.question, item.question.type) && !item.evaluation,
+  ).length;
   const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI DSA scores use technical-answer quality. Introduction answers are classified separately from technical questions; older answers without a saved introduction evaluation remain unscored. Answers without an evaluation are not counted as zero.`;
 
   return (
@@ -255,6 +262,8 @@ export default async function InterviewReportPage({ params }: PageProps) {
             <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">{reportSummary}</p>
             <p className="mt-2 text-xs leading-5 text-slate-400">Combined score method: 50% average AI technical answer quality + 50% human-rated communication, answer relevance, confidence, job skills, and behavioral score when applicable. It is shown only when both assessments are available.</p>
             {evaluationCount < answerCount && <p className="mt-2 text-xs text-amber-200">Coverage note: {answerCount - evaluationCount} submitted answer(s) did not receive an AI evaluation, so they are not treated as low-scoring answers.</p>}
+            {legacyEvaluationCount > 0 && <p className="mt-2 text-xs leading-5 text-amber-200">Grading-version note: {legacyEvaluationCount} saved technical evaluation(s) used the earlier experimental model blend. Updated rubric scoring applies to new evaluations; saved historical scores are not recalculated automatically.</p>}
+            {unscoredIntroductionCount > 0 && <p className="mt-2 text-xs leading-5 text-amber-200">Introduction note: {unscoredIntroductionCount} introduction answer(s) have no saved behavioral evaluation. They are shown as unscored rather than being assigned an estimated score.</p>}
           </div>
         </section>
 
