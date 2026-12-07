@@ -250,6 +250,32 @@ export default async function InterviewReportPage({ params }: PageProps) {
           </div>
         </section>
 
+        <section className="mt-8 rounded-2xl border border-emerald-400/20 bg-[#0b111b] p-5 sm:p-7">
+          <h2 className="text-xl font-bold">Fairness & evaluation transparency</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-300">
+            IntervueAI is designed to make evaluation structured and explainable. It supports consistency, but it does not claim that automated scoring is completely free from bias.
+          </p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <h3 className="font-semibold text-emerald-200">1. Structured question bank</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Technical questions are selected from a validated DSA question bank with difficulty labels, reference answers and explicit key points. Difficulty adapts using recent answer scores, rather than changing arbitrarily.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <h3 className="font-semibold text-emerald-200">2. Transparent scoring rubric</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300">The local grader combines explicit rubric-point coverage (75%) with its TF-IDF/Ridge model estimate (25%). The report shows strengths and missing points so a score can be reviewed.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <h3 className="font-semibold text-emerald-200">3. Human oversight</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Communication, confidence, job skills and behavioral competencies are assessed by the human interviewer, not inferred from a technical DSA score. The interviewer can review the candidate's answers and submit an independent evaluation.</p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
+              <h3 className="font-semibold text-emerald-200">4. No penalty for missing evaluations</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Answers without a saved evaluation are marked as not evaluated; they are not silently converted to zero. The combined score is shown only when both AI technical and human competency assessments are available.</p>
+            </div>
+          </div>
+          <p className="mt-4 text-xs leading-5 text-amber-200">Limitations: the current DSA model is trained on rubric-derived synthetic examples, not a representative human-scored benchmark. Its estimates should be treated as decision support, not as a validated or bias-free hiring decision. Human review remains essential.</p>
+        </section>
+
         <section className="mt-8">
           <h2 className="text-xl font-bold">AI section-wise rating</h2>
           <p className="mt-1 text-sm text-slate-400">These topic scores come from the AI grader only. The human interviewer&apos;s independent scores are shown separately below. Unscored answers are not counted as zero.</p>
