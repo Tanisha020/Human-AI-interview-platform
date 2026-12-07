@@ -51,9 +51,6 @@ export async function GET(_request: Request, context: RouteContext) {
     const roundScore = (values: number[]) => values.length
       ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
       : null;
-    const roundScore = (values: number[]) => values.length
-      ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
-      : null;
     const aiScoreValues = aiEvaluations.flatMap((evaluation) => {
       const type = evaluation.answer?.question.type;
       if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") return [evaluation.technicalKnowledge];
