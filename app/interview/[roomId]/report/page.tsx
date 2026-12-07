@@ -123,6 +123,9 @@ export default async function InterviewReportPage({ params }: PageProps) {
     if (isIntroductionQuestion(question, type) || type === "BEHAVIORAL") {
       return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
     }
+    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
+      return ["technicalKnowledge"];
+    }
     return [];
   }
   const sections = sectionNames.map((name) => {
