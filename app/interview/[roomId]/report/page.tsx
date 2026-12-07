@@ -258,7 +258,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">1. Structured question bank</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-300">Technical questions are selected from a validated DSA question bank with difficulty labels, reference answers and explicit key points. Difficulty adapts using recent answer scores, rather than changing arbitrarily.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Technical questions are selected from a curated DSA question bank with difficulty labels, reference answers and explicit key points. Difficulty adapts using recent answer scores; candidates may therefore receive different questions, while the rubric remains explicit.</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">2. Transparent scoring rubric</h3>
