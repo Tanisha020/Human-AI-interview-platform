@@ -119,7 +119,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
       // score. Do not duplicate that single prediction across several metrics.
       return ["technicalKnowledge"];
     }
-    return ["relevance"];
+    return [];
   }
   const sections = sectionNames.map((name) => {
     const items = evaluatedAnswers.filter((item) => item.section === name && item.evaluation);
@@ -146,9 +146,10 @@ export default async function InterviewReportPage({ params }: PageProps) {
     "technicalKnowledge", "problemSolving", "communication", "relevance",
     "confidence", "behavioral", "jobSkills",
   ];
+  const hasBehavioralQuestion = report.interview.questions.some((question) => question.type === "BEHAVIORAL");
   const humanValues = latestHumanEvaluation
     ? humanDimensionKeys
-        .filter((key) => key !== "behavioral" || answers.some((item) => item.question.type === "BEHAVIORAL"))
+        .filter((key) => key !== "behavioral" || hasBehavioralQuestion)
         .map((key) => latestHumanEvaluation[key])
     : [];
   const humanOverall = humanValues.length
@@ -167,7 +168,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
     : null;
   const humanNonTechnicalKeys: DimensionKey[] = [
     "communication", "relevance", "confidence", "jobSkills",
-    ...(answers.some((item) => item.question.type === "BEHAVIORAL") ? ["behavioral" as DimensionKey] : []),
+    ...(hasBehavioralQuestion ? ["behavioral" as DimensionKey] : []),
   ];
   const humanNonTechnicalValues = latestHumanEvaluation
     ? humanNonTechnicalKeys.map((key) => latestHumanEvaluation[key])
