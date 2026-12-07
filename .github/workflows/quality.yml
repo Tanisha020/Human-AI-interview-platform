@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - name: Validate project model and training Python syntax
-        run: python3 -m py_compile ml/grading/model_service.py ml/training/train_grader.py ml/training/cross_validate.py
+        run: python3 -m py_compile ml/grading/model_service.py ml/training/train_grader.py ml/training/cross_validate.py ml/local_grader/service.py
       - run: npm test
       - run: npm run dataset:validate
       - run: npm run typecheck
