@@ -270,7 +270,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">2. Transparent scoring rubric</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-300">The local grader prioritizes explicit rubric evidence (90%) and uses the TF-IDF/Ridge estimate as a secondary signal (10%). Equivalent explanations and common pseudocode are recognized; the report shows covered and missing points for review.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Technical scores are based on explicit question-specific rubric evidence. The experimental TF-IDF/Ridge estimate is retained for diagnostics only and cannot lower a score when the answer demonstrates a rubric point. The report shows covered and missing points for review.</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">3. Human oversight</h3>
@@ -281,7 +281,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
               <p className="mt-2 text-sm leading-6 text-slate-300">Answers without a saved evaluation are marked as not evaluated; they are not silently converted to zero. The combined score is shown only when both AI technical and human competency assessments are available.</p>
             </div>
           </div>
-          <p className="mt-4 text-xs leading-5 text-amber-200">Limitations: the current DSA model is trained on rubric-derived synthetic examples, not a representative human-scored benchmark. Its estimates should be treated as decision support, not as a validated or bias-free hiring decision. Human review remains essential.</p>
+          <p className="mt-4 text-xs leading-5 text-amber-200">Limitations: rubric matching is still rule-based and may miss valid alternative explanations; the experimental DSA model was trained on synthetic rubric-derived examples, not a representative human-scored benchmark. Scores are practice feedback, not a validated or bias-free hiring decision. Human review remains essential.</p>
         </section>
 
         <section className="mt-8">
