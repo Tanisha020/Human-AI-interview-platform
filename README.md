@@ -1,6 +1,6 @@
 # Human + AI Interview Platform
 
-A real-time interview application where a human interviewer and an AI interviewer work in the same interview room. The project uses Next.js/React, TypeScript, Socket.IO, WebRTC, Prisma/PostgreSQL, Auth.js, a local Ollama interviewer, and an optional fine-tuned custom answer grader.
+A real-time interview application where a human interviewer and an AI interviewer work in the same interview room. The current offline demo path uses Next.js/React, TypeScript, Socket.IO, WebRTC, Prisma/PostgreSQL, Auth.js, a 315-question DSA bank, and a local TF-IDF/Ridge answer grader served by FastAPI.
 
 ## Main features
 
@@ -19,8 +19,7 @@ A real-time interview application where a human interviewer and an AI interviewe
 
 - Node.js 20 or newer
 - PostgreSQL
-- Ollama installed locally for question generation / fallback
-- Python 3.10+ and the custom grader checkpoint for custom scoring
+- Python 3.10+ and the local DSA grader dependencies/checkpoint (trained locally from the checked-in question bank)
 - Microsoft Edge or Google Chrome recommended for browser speech recognition
 
 ## Local setup (Windows PowerShell)
@@ -56,28 +55,32 @@ Open PowerShell in the repository root.
 
    For a new local development database where you are creating migrations, use `npx prisma migrate dev` instead of `migrate deploy`.
 
-4. Start Ollama and download the configured model:
+4. Install Python dependencies and train the local DSA grader:
 
    ```powershell
-   ollama pull qwen2.5:3b
-   ollama serve
+   python -m pip install -r ml/local_grader/requirements.txt
+   python ml/local_grader/train.py
    ```
 
-   If Ollama is already running as a background service, you do not need to start it twice.
+5. Start the grader in terminal 1:
 
-5. Start the Next.js app in terminal 1:
+   ```powershell
+   python -m uvicorn ml.local_grader.service:app --host 127.0.0.1 --port 8001
+   ```
+
+6. Start the Next.js app in terminal 2:
 
    ```powershell
    npm run dev
    ```
 
-6. Start Socket.IO in terminal 2, from the same repository root:
+7. Start Socket.IO in terminal 3, from the same repository root:
 
    ```powershell
    npm run socket
    ```
 
-7. Open [http://localhost:3000](http://localhost:3000). Sign in with an interviewer account, create an interview, and open the room from the dashboard.
+8. Open [http://localhost:3000](http://localhost:3000). Sign in with an interviewer account, create an interview, and open the room from the dashboard.
 
 ## Useful commands
 
@@ -123,22 +126,14 @@ Open [http://localhost:3000/api/health](http://localhost:3000/api/health). It re
 
 ## Validation status
 
-GitHub Actions runs on pushes to `main` and `feature/**`, pull requests targeting `main`, or manually from **Actions → Quality checks → Run workflow**. It validates state-machine and question-bank tests, the question dataset, TypeScript, and ESLint. The application still needs a real local regression using two browser windows to verify microphone permissions, transcript synchronization, WebRTC, AI responses, database writes, and final report behavior. The application still needs a real local regression using two browser windows to verify microphone permissions, transcript synchronization, WebRTC, Ollama responses, database writes, and final report behavior. Do not treat a successful static check as proof of the full real-time flow.
+GitHub Actions runs on pushes to `main` and `feature/**`, pull requests targeting `main`, or manually from **Actions → Quality checks → Run workflow**. It validates state-machine and question-bank tests, the question dataset, TypeScript, and ESLint. The application still needs a real local regression using two browser windows to verify microphone permissions, transcript synchronization, WebRTC, local grader availability, database writes, and final report behavior. Do not treat a successful static check as proof of the full real-time flow.
 
 See [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) for phase status and the remaining work.
 
-## Custom model mode
+## Local DSA grader
 
-The custom answer grader is served by FastAPI and loaded from `ml/models/grader-round2`. The checkpoint is produced by the round-two Colab notebook and is not committed to Git.
+The current demo path does not require Ollama or a hosted API. It uses the checked-in 315-question DSA bank and a compact local TF-IDF/Ridge model trained from rubric-derived synthetic examples.
 
-After extracting the downloaded grader package, run:
+See [ml/local_grader/README.md](./ml/local_grader/README.md) for setup and training. The model is a baseline, not a human-validated hiring model. Its training examples are synthetic rubric variants, so do not claim real-world accuracy or demographic fairness without an independent human-scored evaluation.
 
-```powershell
-pip install -r ml/grading/requirements-service.txt
-$env:MODEL_DIR="ml/models/grader-round2"
-python -m uvicorn ml.grading.model_service:app --host 127.0.0.1 --port 8000
-```
-
-Set `AI_PROVIDER=hybrid` to use the custom grader for answer scores while Ollama generates question wording and remains the fallback. Set `CUSTOM_MODEL_FALLBACK=off` only after verifying the custom service. Set `QUESTION_SOURCE=bank` to ask technical questions from the 315-question DSA bank; the existing spoken introduction remains unchanged.
-
-The model predicts one overall score. The service currently returns that score in each displayed dimension and neutral qualitative feedback; these are not separately trained dimension predictions. See `PROJECT_ROADMAP.md` for remaining training and runtime checks.
+See [docs/FAIRNESS_AND_MODEL_CARD.md](./docs/FAIRNESS_AND_MODEL_CARD.md) for the scoring design, fairness-oriented safeguards, limitations, and validation plan.
