@@ -21,9 +21,14 @@ type ReportScoreEvaluation = {
 function getAdjustedReportScore(evaluations: ReportScoreEvaluation[]) {
   const aiEvaluations = evaluations.filter((item) => item.source === "AI" && item.answerId);
   const values = aiEvaluations.flatMap((item) => {
-    const scores = [item.technicalKnowledge, item.problemSolving, item.communication, item.relevance, item.confidence, item.jobSkills];
-    if (item.answer?.question.type === "BEHAVIORAL") scores.push(item.behavioral);
-    return scores;
+    const type = item.answer?.question.type;
+    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
+      return [item.technicalKnowledge];
+    }
+    if (type === "BEHAVIORAL") {
+      return [item.communication, item.relevance, item.confidence, item.behavioral, item.jobSkills];
+    }
+    return [item.relevance];
   });
   return values.length
     ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
