@@ -41,3 +41,30 @@ test("opening introduction is detected by its question text even if question num
 
   assert.match(result.feedback, /communication and behavioral rubric/i);
 });
+
+
+test("a first-position DSA question is never mistaken for an introduction", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    score_0_10: 8,
+    strengths: ["Uses the expected algorithm"],
+    weaknesses: ["Could mention an edge case"],
+    feedback: "Rubric-based score: 8/10.",
+    model: "deterministic-rubric-matcher",
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+  try {
+    const result = await analyzeCandidateAnswer(
+      {
+        questionNumber: 1,
+        currentQuestion: "Write a function that reverses an array in place without using a built-in reverse function.",
+        conversation: [],
+      },
+      "Use left and right pointers, swap the values, move both pointers inward. O(n) time and O(1) space.",
+    );
+    assert.equal(result.score, 8);
+    assert.match(result.feedback, /rubric-based/i);
+    assert.doesNotMatch(result.feedback, /introduction/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
