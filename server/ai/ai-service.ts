@@ -1,9 +1,13 @@
-import { AIAnswerAnalysis, InterviewContext } from "./ai-provider";
+import type { AIAnswerAnalysis, AIQuestion, InterviewContext } from "./ai-provider";
 import { gradeWithDomainModel } from "./domain-grader-client";
 import { getBankQuestionByText } from "./question-bank";
 
-export async function generateAIQuestion(_context: InterviewContext) {
-  throw new Error("Text generation is disabled. Set QUESTION_SOURCE=bank to use the offline DSA question bank.");
+export async function generateAIQuestion(
+  _context: InterviewContext,
+): Promise<AIQuestion> {
+  throw new Error(
+    "Text generation is disabled. Set QUESTION_SOURCE=bank to use the offline DSA question bank.",
+  );
 }
 
 export async function analyzeCandidateAnswer(
@@ -19,7 +23,8 @@ export async function analyzeCandidateAnswer(
       score: 5,
       strengths: [],
       weaknesses: [],
-      feedback: "Introduction acknowledged. The DSA-domain grader is used for technical question answers.",
+      feedback:
+        "Introduction acknowledged. The DSA-domain grader is used for technical question answers.",
       shouldFollowUp: false,
     };
   }
