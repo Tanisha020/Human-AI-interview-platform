@@ -1,5 +1,5 @@
 import type { AIAnswerAnalysis, AIQuestion, InterviewContext } from "./ai-provider";
-import { gradeWithCustomModel } from "./model-service-client";
+import { gradeWithDomainModel } from "./domain-grader-client";
 import { getBankQuestionByText } from "./question-bank";
 
 export async function generateAIQuestion(
@@ -28,7 +28,7 @@ export async function analyzeCandidateAnswer(
     };
   }
 
-  return gradeWithCustomModel({
+  return gradeWithDomainModel({
     question: question.question,
     referenceAnswer: question.reference_answer,
     keyPoints: question.key_points,
