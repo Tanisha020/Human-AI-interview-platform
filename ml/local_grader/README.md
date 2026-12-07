@@ -2,7 +2,7 @@
 
 This is the active offline DSA answer-grading service used by the application. It loads the already-trained TF-IDF + Ridge model from `ml/models/local-dsa-grader/model.joblib`; it does not train on application startup.
 
-The model combines its learned prediction with explicit question-bank rubric-point coverage. The rubric feedback lists covered and missing points. Its training examples are generated from the authored reference answers and key points, so this is a lightweight demo grader rather than a model validated on a representative set of real candidate answers.
+The grader scores explicit question-bank rubric-point coverage. The TF-IDF + Ridge model estimate is retained as a diagnostic only and cannot lower the rubric score. The rubric feedback lists covered and missing points. The model's training examples are generated from authored reference answers and key points, so it is not validated on a representative set of real candidate answers.
 
 ## Run the service
 
@@ -18,4 +18,4 @@ The health endpoint is `http://127.0.0.1:8001/health`. The model file is a local
 
 ## Scoring calibration
 
-The grader uses 90% explicit rubric coverage and 10% TF-IDF/Ridge prediction. Rubric matching recognizes equivalent pseudocode and common formulations (for example, left/right pointers, swapping while moving inward, and comparing against nums[k - 1] in a sorted-array deduplication solution). This is intended to avoid treating correct algorithmic explanations as missing merely because they differ from the reference wording.
+The grader uses rubric coverage as the score and reports the TF-IDF/Ridge estimate for diagnostics only. Rubric matching recognizes equivalent pseudocode and common formulations (for example, left/right pointers, swapping while moving inward, and comparing against nums[k - 1] in a sorted-array deduplication solution). Constraints explicitly stated in the question, such as the input being sorted, are included when checking rubric evidence.
