@@ -238,11 +238,12 @@ export default async function CandidateDashboardPage() {
                     <div>
                       <p className="font-medium text-slate-900">{interview.title}</p>
                       <p className="mt-1 text-sm text-slate-500">
-                        {interview.jobTitle} · Score: {getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL")) ?? "Awaiting both assessments"}
-                        {getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL")) !== null ? "/10" : ""}
+                        {interview.jobTitle} · Combined score: {getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL")) !== null
+                          ? `${getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL"))}/10`
+                          : "Awaiting AI + human assessments"}
                       </p>
                     </div>
-                    <Link href={`/interview/${interview.id}/report`} className="inline-flex w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                    <Link href={`/interview/${interview.id}/report`} className="inline-flex w-fit items-center rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700">
                       Open report
                     </Link>
                   </li>
