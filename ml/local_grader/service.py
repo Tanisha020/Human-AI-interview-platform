@@ -1,19 +1,11 @@
-"""Serve the locally trained TF-IDF/Ridge DSA answer grader."""
-import os
+"""Serve a deterministic, offline rubric-based DSA answer grader."""
 import re
-from pathlib import Path
 from typing import Any
 
-import joblib
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parents[2]
-MODEL_DIR = Path(os.getenv("DOMAIN_GRADER_MODEL_DIR", str(ROOT / "ml" / "models" / "local-dsa-grader")))
-MODEL_PATH = MODEL_DIR / "model.joblib"
-model = None
-
-app = FastAPI(title="IntervueAI Local DSA Grader", version="1.0.0")
+app = FastAPI(title="IntervueAI Offline DSA Rubric Grader", version="2.0.0")
 
 
 class GradeRequest(BaseModel):
@@ -115,37 +107,21 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str], que
     return overlap >= 0.4
 
 
-@app.on_event("startup")
-def load_model() -> None:
-    global model
-    if not MODEL_PATH.exists():
-        raise RuntimeError(f"Trained local DSA model not found: {MODEL_PATH}. Run ml/local_grader/train.py first.")
-    model = joblib.load(MODEL_PATH)
-
-
 @app.get("/health")
 def health() -> dict[str, Any]:
     return {
-        "status": "ready" if model is not None else "not_ready",
-        "model_loaded": model is not None,
-        "model_type": "tfidf-ridge-regressor",
+        "status": "ready",
+        "model_loaded": True,
+        "model_type": "deterministic-rubric-matcher",
         "domain": "data-structures-and-algorithms",
     }
 
 
 @app.post("/grade")
 def grade(request: GradeRequest) -> dict[str, Any]:
-    if model is None:
-        raise HTTPException(status_code=503, detail="The local DSA grader is not loaded.")
     candidate = request.answer.strip()
     if not candidate:
         raise HTTPException(status_code=422, detail="Answer cannot be empty.")
-
-    text = (
-        f"question: {request.question} reference: {request.reference_answer} "
-        f"key points: {' '.join(request.key_points)} candidate answer: {candidate}"
-    )
-    predicted = max(0.0, min(1.0, float(model.predict([text])[0])))
 
     candidate_tokens = tokens(candidate)
     covered = []
@@ -157,7 +133,9 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     # trained on synthetic rubric-derived examples, not human-scored answers;
     # it is retained as a diagnostic estimate but must not lower a candidate's
     # score when their explanation clearly demonstrates a rubric point.
-    rubric_coverage = len(covered) / max(1, len(request.key_points))
+    if not request.key_points:
+        raise HTTPException(status_code=422, detail="This question has no grading rubric; automated scoring is unavailable.")
+    rubric_coverage = len(covered) / len(request.key_points)
     score = round(max(0.0, min(1.0, rubric_coverage)) * 10, 1)
 
     strengths = [f"Addresses: {point}" for point in covered[:3]]
@@ -165,17 +143,14 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     feedback = (
         f"Rubric-based score: {score}/10. "
         f"{len(covered)} of {len(request.key_points)} rubric points are covered. "
-        f"The experimental model estimate ({predicted * 10:.1f}/10) is shown for diagnostics only and does not reduce the rubric score."
-        if request.key_points
-        else f"The local DSA model estimated {score}/10 from the question, reference answer and candidate response."
+        "Only evidence in the candidate's answer and constraints stated in the question are considered."
     )
     return {
         "score_0_10": score,
         "strengths": strengths,
         "weaknesses": weaknesses,
         "feedback": feedback,
-        "model": "rubric-first; tfidf-ridge-diagnostic-only",
-        "model_estimate_0_10": round(predicted * 10, 1),
+        "model": "deterministic-rubric-matcher",
         "rubric_points_matched": len(covered),
         "rubric_points_total": len(request.key_points),
     }
