@@ -1,6 +1,6 @@
 # Human + AI Interview Platform
 
-IntervueAI is a real-time interview platform where a human interviewer and an AI-assisted interview flow work in the same room. The current project path is self-contained: an offline DSA question bank, the locally trained TF-IDF + Ridge DSA answer grader served locally, and independent human evaluation. Runtime does not require Ollama or a hosted LLM API.
+IntervueAI is a real-time interview platform where a human interviewer and an AI-assisted interview flow work in the same room. The current project path is self-contained: an offline DSA question bank, a deterministic rubric-based DSA answer grader served locally, and independent human evaluation. Runtime does not require Ollama or a hosted LLM API.
 
 ## Main features
 
@@ -11,15 +11,15 @@ IntervueAI is a real-time interview platform where a human interviewer and an AI
 - Interviewer-controlled AI voice and browser speech recognition with speaker-labelled transcript segments.
 - Human takeover, return-to-AI, next-question, reset-question and end-interview controls.
 - Adaptive DSA difficulty based on recent answer scores.
-- Local DSA answer grading through a FastAPI/scikit-learn service.
+- Local DSA answer grading through an offline FastAPI rubric-matching service.
 - Separate human interviewer assessment and a transparent combined report.
 - Signed, expiring Socket.IO room tickets and database-backed room authorization.
 
 ## Model and training data
 
-The active application uses explicit rubric-point coverage from the offline question bank as its DSA score. The locally trained TF-IDF + Ridge Regression model in `ml/local_grader/` remains available as a diagnostic estimate only and cannot lower a rubric-based score. Its saved model file is intentionally kept outside Git. Normal application startup only loads the saved model and does not retrain it.
+The active application uses explicit rubric-point coverage from the offline question bank as its DSA score. The active grader is deterministic and requires no model artifact, model training, Ollama installation or hosted AI API. Questions without an authored rubric are marked unavailable for automated scoring rather than receiving an invented score.
 
-This lightweight grader was selected for local/offline runtime after the heavier transformer approach was not practical in the available runtime. Its synthetic rubric-derived training examples are weak supervision, not a substitute for evaluation on a representative, independently human-scored candidate-answer test set. The grader estimates technical answer quality only; it does not independently measure confidence, communication, behavioral ability or job skills. The separate `ml/grading/` transformer experiments are not used by the active application.
+The grader matches equivalent explanations against authored question-specific key points and considers constraints already stated in the question. It estimates technical answer quality only; it does not independently measure confidence, communication, behavioral ability or job skills. The separate `ml/grading/` transformer experiments are not used by the active application.
 
 See [ml/local_grader/README.md](./ml/local_grader/README.md) for the active service setup and [ml/grading/README.md](./ml/grading/README.md) for archived transformer experiments.
 
@@ -39,7 +39,7 @@ These safeguards improve transparency and reduce inappropriate reuse of a techni
 - Node.js 20 or newer
 - PostgreSQL
 - Python 3.10+
-- The saved local DSA grader model file
+
 - Microsoft Edge or Google Chrome recommended for browser speech recognition
 
 ## Local setup (Windows PowerShell)
@@ -81,7 +81,7 @@ Run commands from the repository root.
    python -m uvicorn ml.local_grader.service:app --host 127.0.0.1 --port 8001
    ```
 
-   Verify `http://127.0.0.1:8001/health` reports `"status":"ready"` and `"model_loaded":true`.
+   Verify `http://127.0.0.1:8001/health` reports `"status":"ready"` and `"model_type":"deterministic-rubric-matcher"`.
 
 7. Start Next.js in terminal 2:
 
@@ -108,7 +108,6 @@ Run commands from the repository root.
 | `QUESTION_SOURCE` | Offline technical question source | `bank` |
 | `DOMAIN_GRADER_URL` | Local DSA grader URL | `http://127.0.0.1:8001` |
 | `DOMAIN_GRADER_TIMEOUT_MS` | Grader request timeout | `10000` |
-| `DOMAIN_GRADER_MODEL_DIR` | Saved local model directory | `ml/models/local-dsa-grader` |
 | `NEXT_PUBLIC_APP_URL` | Allowed browser origin for Socket.IO | `http://localhost:3000` |
 | `NEXT_PUBLIC_SOCKET_URL` | Browser-visible Socket.IO URL | `http://localhost:3001` |
 
@@ -129,7 +128,7 @@ Resetting the active question clears the current question panel and short-term c
 ## Health and validation
 
 - App health: [http://localhost:3000/api/health](http://localhost:3000/api/health) checks PostgreSQL and the local DSA grader service.
-- Model health: [http://localhost:8001/health](http://localhost:8000/health).
+- Grader health: [http://localhost:8001/health](http://localhost:8001/health).
 - Static checks: `npm test`, `npm run dataset:validate`, `npm run typecheck`, `npm run lint`, and `npm run build`.
 
 A successful CI run does not replace a real two-browser regression for microphone permissions, WebRTC, transcript synchronization, question reset/takeover, database writes, model availability and final reports. See [PROJECT_ROADMAP.md](./PROJECT_ROADMAP.md) for remaining checks.
