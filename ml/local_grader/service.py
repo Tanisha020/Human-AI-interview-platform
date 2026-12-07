@@ -46,11 +46,11 @@ def tokens(text: str) -> set[str]:
 
 def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> bool:
     normalized_point = point.lower()
-    compact_answer = re.sub(r"\\s+", "", candidate.lower())
+    compact_answer = re.sub(r"\s+", "", candidate.lower())
 
     # Recognize common code-level formulations that have little literal overlap.
     if "two positions back" in normalized_point or "value two positions" in normalized_point:
-        if re.search(r"(?:nums)?\\[?k\\s*-\\s*2\\]?", candidate.lower()) or "two positions" in candidate.lower() or "two back" in candidate.lower():
+        if re.search(r"(?:nums)?\[?k\s*-\s*2\]?", candidate.lower()) or "two positions" in candidate.lower() or "two back" in candidate.lower():
             return True
     if "first two values" in normalized_point and (
         "k < 2" in candidate.lower() or "k<2" in compact_answer or "first two" in candidate.lower()
