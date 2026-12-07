@@ -10,6 +10,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<"CANDIDATE" | "INTERVIEWER">("CANDIDATE");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +31,7 @@ export default function RegisterPage() {
           name,
           email,
           password,
+          role,
         }),
       });
 
@@ -49,7 +51,7 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-8">
       <div className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-sm">
         <div className="mb-8">
           <h1 className="text-3xl font-bold">
@@ -100,9 +102,30 @@ export default function RegisterPage() {
             />
           </div>
 
-          <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
-            New accounts are registered as candidates. Interviewer access is provisioned separately by an administrator.
-          </p>
+          <div>
+            <label
+              htmlFor="role"
+              className="mb-2 block text-sm font-medium"
+            >
+              I want to join as
+            </label>
+
+            <select
+              id="role"
+              value={role}
+              onChange={(event) =>
+                setRole(event.target.value as "CANDIDATE" | "INTERVIEWER")
+              }
+              className="w-full rounded-lg border bg-background px-4 py-3 text-sm outline-none focus:ring-2"
+            >
+              <option value="CANDIDATE">Candidate</option>
+              <option value="INTERVIEWER">Interviewer</option>
+            </select>
+
+            <p className="mt-2 text-xs text-muted-foreground">
+              Candidates attend interviews. Interviewers create, schedule, and conduct interviews.
+            </p>
+          </div>
 
           <div>
             <label
