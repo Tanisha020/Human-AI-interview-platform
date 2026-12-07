@@ -185,11 +185,16 @@ export default async function InterviewReportPage({ params }: PageProps) {
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#0b111b] p-5 sm:p-7">
           <h2 className="text-lg font-semibold">Overview</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-xl border border-white/10 bg-black/20 p-4">
-              <p className="text-xs text-slate-400">Overall score</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] p-4">
+              <p className="text-xs text-cyan-200">AI overall score</p>
               <p className={`mt-2 text-3xl font-bold ${overall === null ? "text-slate-300" : scoreColor(overall)}`}>{overall === null ? "—" : overall.toFixed(1)}<span className="text-base font-medium text-slate-500">/10</span></p>
               <p className="mt-1 text-xs text-slate-400">{overallText}</p>
+            </div>
+            <div className="rounded-xl border border-blue-400/20 bg-blue-400/[0.04] p-4">
+              <p className="text-xs text-blue-200">Human interviewer score</p>
+              <p className="mt-2 text-3xl font-bold text-blue-200">{humanOverall === null ? "—" : humanOverall.toFixed(1)}<span className="text-base font-medium text-slate-500">/10</span></p>
+              <p className="mt-1 text-xs text-slate-400">{latestHumanEvaluation ? "Independent human assessment" : "Not submitted yet"}</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <p className="text-xs text-slate-400">Questions asked</p>
@@ -215,8 +220,8 @@ export default async function InterviewReportPage({ params }: PageProps) {
         </section>
 
         <section className="mt-8">
-          <h2 className="text-xl font-bold">Section-wise rating</h2>
-          <p className="mt-1 text-sm text-slate-400">Scores are based on recorded evaluations for each topic. Unscored answers are not counted as zero.</p>
+          <h2 className="text-xl font-bold">AI section-wise rating</h2>
+          <p className="mt-1 text-sm text-slate-400">These topic scores come from the AI grader only. The human interviewer&apos;s independent scores are shown separately below. Unscored answers are not counted as zero.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sections.map((section) => (
               <div key={section.name} className="rounded-xl border border-white/10 bg-[#0b111b] p-4">
