@@ -107,12 +107,16 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const latestHumanEvaluation = humanEvaluations[0] ?? null;
   const sectionNames = [...new Set(answers.map((item) => item.section))];
 
-  // The active local model is a DSA technical-answer grader only.
-  // Human assessment covers communication and other non-technical competencies.
+  // The local grader evaluates DSA questions technically and uses a separate
+  // introduction rubric for communication and behavioral competencies.
   function applicableAIDimensions(type: string): DimensionKey[] {
-    return type === "TECHNICAL" || type === "PROBLEM_SOLVING"
-      ? ["technicalKnowledge"]
-      : [];
+    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
+      return ["technicalKnowledge"];
+    }
+    if (type === "BEHAVIORAL") {
+      return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
+    }
+    return [];
   }
   const sections = sectionNames.map((name) => {
     const items = evaluatedAnswers.filter((item) => item.section === name && item.evaluation);
@@ -186,7 +190,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const questionCount = report.interview.questions.length;
   const answerCount = answers.length;
   const evaluationCount = evaluatedAnswers.length;
-  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI scores include only dimensions supported by the DSA grader; communication, confidence, and job skills are not inferred from its technical score. Answers without an evaluation are not counted as zero.`;
+  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI DSA scores use technical-answer quality, while the opening introduction is assessed separately for communication and behavioral competencies. Answers without an evaluation are not counted as zero.`;
 
   return (
     <main className="print-report min-h-screen bg-[#05080d] text-slate-100">
