@@ -44,7 +44,7 @@ def tokens(text: str) -> set[str]:
     return {aliases.get(token, token) for token in raw if token not in ignored}
 
 
-def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> bool:
+def point_is_covered(point: str, candidate: str, candidate_tokens: set[str], question: str = "") -> bool:
     normalized_point = point.lower()
     compact_answer = re.sub(r"\s+", "", candidate.lower())
 
@@ -81,7 +81,9 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> 
         if has_last_kept_index or "last kept" in answer or "previous unique" in answer:
             return True
     if "relies on sorted order" in normalized_point:
-        if "sorted" in candidate_tokens or has_last_kept_index:
+        # The sorted-array premise is part of the question; candidates should not
+        # lose credit for using that stated constraint without repeating it.
+        if "sorted" in candidate_tokens or "sorted" in question.lower() or has_last_kept_index:
             return True
 
     # Recognize common code-level formulations that have little literal overlap.
@@ -149,20 +151,21 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     covered = []
     missing = []
     for point in request.key_points:
-        (covered if point_is_covered(point, candidate, candidate_tokens) else missing).append(point)
+        (covered if point_is_covered(point, candidate, candidate_tokens, request.question) else missing).append(point)
 
-    # Explicit rubric evidence is the primary signal. The TF-IDF/Ridge model
-    # is trained on synthetic rubric-derived examples, so it must not outweigh
-    # clear evidence in a candidate's answer.
+    # Use explicit rubric evidence as the score. The TF-IDF/Ridge model was
+    # trained on synthetic rubric-derived examples, not human-scored answers;
+    # it is retained as a diagnostic estimate but must not lower a candidate's
+    # score when their explanation clearly demonstrates a rubric point.
     rubric_coverage = len(covered) / max(1, len(request.key_points))
-    combined = (0.90 * rubric_coverage) + (0.10 * predicted)
-    score = round(max(0.0, min(1.0, combined)) * 10, 1)
+    score = round(max(0.0, min(1.0, rubric_coverage)) * 10, 1)
 
     strengths = [f"Addresses: {point}" for point in covered[:3]]
     weaknesses = [f"Could explain: {point}" for point in missing[:3]]
     feedback = (
-        f"The local DSA model estimated {score}/10. "
-        f"{len(covered)} of {len(request.key_points)} rubric points are covered. Score uses 90% rubric coverage and 10% model estimate."
+        f"Rubric-based score: {score}/10. "
+        f"{len(covered)} of {len(request.key_points)} rubric points are covered. "
+        f"The experimental model estimate ({predicted * 10:.1f}/10) is shown for diagnostics only and does not reduce the rubric score."
         if request.key_points
         else f"The local DSA model estimated {score}/10 from the question, reference answer and candidate response."
     )
@@ -171,7 +174,8 @@ def grade(request: GradeRequest) -> dict[str, Any]:
         "strengths": strengths,
         "weaknesses": weaknesses,
         "feedback": feedback,
-        "model": "local-dsa-tfidf-ridge",
+        "model": "rubric-first; tfidf-ridge-diagnostic-only",
+        "model_estimate_0_10": round(predicted * 10, 1),
         "rubric_points_matched": len(covered),
         "rubric_points_total": len(request.key_points),
     }
