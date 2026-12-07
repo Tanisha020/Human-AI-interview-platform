@@ -11,6 +11,6 @@ ALTER TABLE "Evaluation"
   ALTER COLUMN "jobSkills" TYPE DOUBLE PRECISION USING "jobSkills"::DOUBLE PRECISION;
 
 UPDATE "Evaluation"
-SET "technicalKnowledge" = substring("feedback" from 'estimated ([0-9]+(\.[0-9]+)?)/10')::DOUBLE PRECISION
+SET "technicalKnowledge" = substring("feedback" from 'estimated ([0-9]+[.][0-9]+|[0-9]+)/10')::DOUBLE PRECISION
 WHERE "source" = 'AI'
-  AND "feedback" ~ 'estimated [0-9]+(\.[0-9]+)?/10';
+  AND "feedback" ~ 'estimated [0-9]+([.][0-9]+)?/10';
