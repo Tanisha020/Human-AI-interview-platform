@@ -206,7 +206,7 @@ export default async function InterviewerDashboardPage() {
                             href={`/interview/${interview.id}/report`}
                             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
                           >
-                            View Report
+                            View Final Report
                           </Link>
                         )}
                       </div>
