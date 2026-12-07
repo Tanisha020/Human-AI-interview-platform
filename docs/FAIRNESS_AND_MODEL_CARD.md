@@ -55,3 +55,8 @@ These controls improve consistency and transparency. They do not establish that 
 ## Suggested project-review explanation
 
 "IntervueAI uses a locally trained TF-IDF + Ridge DSA answer grader with rubric-point feedback and an offline DSA question bank. The AI score is limited to technical answer quality, not communication or confidence. A human interviewer independently assesses broader competencies, and the combined score is shown only when both assessments are available. This separation and transparent reporting are fairness-oriented safeguards; we do not claim the model is bias-free or independently validated for hiring."
+
+
+## Scoring calibration note
+
+The active local grader prioritizes explicit rubric coverage (90%) and uses the TF-IDF/Ridge prediction as a secondary signal (10%). The rubric matcher recognizes common equivalent explanations and pseudocode patterns, including two-pointer array reversal and sorted-array duplicate removal. This reduces penalties caused by wording differences. The synthetic training signal remains a limitation; scores are practice feedback and must be reviewed by a human.
