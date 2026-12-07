@@ -70,6 +70,35 @@ function markFollowUp(roomId: string, question: string): void {
   followUpQuestionTexts.set(roomId, questions);
 }
 
+function buildAnswerTransition(
+  answeredQuestion: string,
+  score: number,
+): string {
+  const isIntroduction = answeredQuestion.toLowerCase().startsWith("hello, welcome to your interview");
+  if (isIntroduction) {
+    return score >= 8.5
+      ? "That was a lovely introduction. It’s great to hear about your academic journey, your hands-on engineering experience, and what motivates you. Thanks for sharing that. Now, let’s move into the problem-solving part of the interview with your first DSA question."
+      : "Thanks for sharing your background. That gives me a helpful picture of your experience and interests. Let’s build on that and move into the problem-solving part of the interview with your first DSA question.";
+  }
+
+  if (score >= 8) {
+    return "That was a clear approach. You explained the key idea well. Nice work. Let’s move on to the next question.";
+  }
+  if (score >= 6) {
+    return "Thanks for walking me through your thinking. You’ve got some of the important pieces in place. Let’s keep going with the next question.";
+  }
+  return "Thanks for giving that a try and explaining your thought process. Let’s move on to another question and keep building from here.";
+}
+
+async function sendAnswerTransition(roomId: string, text: string): Promise<void> {
+  addConversationMessage(roomId, { speaker: "AI", text });
+  await persistTranscriptSegment(roomId, "AI", text);
+  io.to(roomId).emit("ai:transition", { text });
+  // A short pause makes the acknowledgement feel like a spoken conversation,
+  // rather than having the next question interrupt it.
+  await new Promise((resolve) => setTimeout(resolve, 1400));
+}
+
 function invalidatePendingQuestion(roomId: string) {
   questionGenerationVersion.set(
     roomId,
@@ -797,20 +826,6 @@ socket.on(
           });
         }
 
-        // The introduction is an opening warm-up, not an HR interview loop.
-        // Save it, then move directly to the first technical question.
-        if (
-          answeredQuestion.startsWith("Hello, welcome to your interview.") ||
-          currentState.questionNumber === 1
-        ) {
-          state = transitionInterview(roomId, "AI_ANALYSIS_COMPLETE");
-          io.to(roomId).emit("interview:state", state);
-          state = transitionInterview(roomId, "NEXT_QUESTION");
-          io.to(roomId).emit("interview:state", state);
-          await generateAndSendAIQuestion(roomId);
-          return;
-        }
-
         // Show THINKING state
         io.to(roomId).emit("interview:state", state);
 
@@ -837,17 +852,24 @@ socket.on(
           return;
         }
 
-        // Only DSA-bank questions are scored by the technical model. The
-        // opening introduction is conversational and must not affect adaptive
-        // difficulty, stored AI evaluations, or the candidate's technical score.
-        if (bankQuestion) {
-          const scores = recentAnswerScores.get(roomId) ?? [];
-          scores.push(analysis.score);
-          recentAnswerScores.set(roomId, scores.slice(-10));
+        const isIntroduction =
+          currentState.questionNumber === 1 ||
+          answeredQuestion.toLowerCase().startsWith("hello, welcome to your interview");
 
-          console.log(`AI technical score: ${analysis.score}/10`);
+        // The opening introduction is assessed with a separate communication
+        // and behavioral rubric. It is persisted for the report, but never
+        // contributes to the adaptive DSA difficulty calculation.
+        if (bankQuestion || isIntroduction) {
+          if (bankQuestion) {
+            const scores = recentAnswerScores.get(roomId) ?? [];
+            scores.push(analysis.score);
+            recentAnswerScores.set(roomId, scores.slice(-10));
+            console.log(`AI technical score: ${analysis.score}/10`);
+          } else {
+            console.log(`AI introduction behavioral score: ${analysis.score}/10`);
+          }
+
           await persistAIEvaluation(roomId, answerId, analysis);
-
           io.to(roomId).emit("ai:evaluation", {
             score: analysis.score,
             strengths: analysis.strengths,
@@ -855,7 +877,7 @@ socket.on(
             feedback: analysis.feedback,
           });
         } else {
-          console.log("Introduction response acknowledged; technical grading skipped.");
+          console.log("No matching assessment rubric; answer saved without an AI score.");
         }
 
         // Analysis complete
@@ -875,6 +897,17 @@ socket.on(
         ) {
           const followUp = analysis.followUpQuestion.trim();
           markFollowUp(roomId, followUp);
+
+          const transitionText = buildAnswerTransition(answeredQuestion, analysis.score);
+          await sendAnswerTransition(roomId, transitionText);
+          const latestBeforeFollowUp = getInterviewState(roomId);
+          if (
+            latestBeforeFollowUp.currentQuestion !== answeredQuestion ||
+            latestBeforeFollowUp.state === "COMPLETED" ||
+            latestBeforeFollowUp.state === "HUMAN_TURN" ||
+            latestBeforeFollowUp.state === "PAUSED_BY_HUMAN" ||
+            latestBeforeFollowUp.aiPausedByHuman
+          ) return;
 
           state = transitionInterview(roomId, "AI_FOLLOW_UP");
 
@@ -913,6 +946,17 @@ socket.on(
           // -------------------------------------------------
 
           console.log("Answer complete. Generating next AI question.");
+
+          const transitionText = buildAnswerTransition(answeredQuestion, analysis.score);
+          await sendAnswerTransition(roomId, transitionText);
+          const latestBeforeNext = getInterviewState(roomId);
+          if (
+            latestBeforeNext.currentQuestion !== answeredQuestion ||
+            latestBeforeNext.state === "COMPLETED" ||
+            latestBeforeNext.state === "HUMAN_TURN" ||
+            latestBeforeNext.state === "PAUSED_BY_HUMAN" ||
+            latestBeforeNext.aiPausedByHuman
+          ) return;
 
           // Move back to AI_TURN and increment the question number before
           // generating the next independent question.
