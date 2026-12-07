@@ -15,7 +15,7 @@
     "dataset:draft": "tsx ml/dataset/draft-candidates.ts",
     "dataset:promote": "tsx ml/dataset/promote-candidates.ts",
     "dataset:csv": "tsx ml/dataset/export-csv.ts",
-    "ml:service": "python -m uvicorn ml.grading.model_service:app --host 127.0.0.1 --port 8000"
+    "ml:service": "python -m uvicorn ml.local_grader.service:app --host 127.0.0.1 --port 8001"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
