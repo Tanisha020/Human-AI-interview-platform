@@ -64,9 +64,13 @@ export async function analyzeCandidateAnswer(
   answer: string,
 ): Promise<AIAnswerAnalysis> {
   const question = getBankQuestionByText(context.currentQuestion || "");
+  // Question position is not a reliable signal: interviews can begin with DSA.
+  // Bank questions take precedence; only an explicit self-introduction prompt
+  // is routed to the fixed communication/behavioral rubric.
+  const prompt = context.currentQuestion || "";
   const isOpeningIntroduction =
-    context.questionNumber === 1 ||
-    (context.currentQuestion || "").toLowerCase().startsWith("hello, welcome to your interview");
+    !question &&
+    /\\b(introduce yourself|tell me about yourself|walk me through your background)\\b/i.test(prompt);
 
   if (isOpeningIntroduction) {
     return evaluateIntroduction(answer);
