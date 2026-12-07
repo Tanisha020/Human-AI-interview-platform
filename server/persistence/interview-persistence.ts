@@ -155,8 +155,8 @@ export async function persistCandidateAnswer(
 
 function scoreOrFallback(value: unknown, fallback: number): number {
   const score = Number(value);
-  if (!Number.isFinite(score)) return Math.max(0, Math.min(10, Math.round(fallback)));
-  return Math.max(0, Math.min(10, Math.round(score)));
+  const safeScore = Number.isFinite(score) ? score : fallback;
+  return Math.round(Math.max(0, Math.min(10, safeScore)) * 10) / 10;
 }
 
 export async function persistAIEvaluation(
