@@ -12,7 +12,7 @@ type QuestionCategory =
 function toQuestionType(type?: string) {
   if (type === "BEHAVIORAL") return "BEHAVIORAL" as const;
   if (type === "PROBLEM_SOLVING") return "PROBLEM_SOLVING" as const;
-  if (type === "INTRODUCTION") return "GENERAL" as const;
+  if (type === "INTRODUCTION") return "BEHAVIORAL" as const;
   return "TECHNICAL" as const;
 }
 
