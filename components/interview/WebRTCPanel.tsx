@@ -716,6 +716,8 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
 
       setInterimText("");
       setInterimTranscripts([]);
+      aiTransitionRef.current = "";
+      setAITransitionText("");
       currentQuestionRef.current = null;
       setInterviewState((previous) => ({
         ...previous,
