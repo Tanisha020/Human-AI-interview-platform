@@ -6,11 +6,11 @@ IntervueAI is a human + AI interview support platform. It structures technical i
 
 ## Model used by the application
 
-The live scoring path uses the project's fine-tuned DistilRoBERTa sequence-regression model, served locally through FastAPI and Transformers. It predicts one answer-quality score on a 0–1 training scale, returned to the platform as 0–10.
+The live scoring path uses the locally trained TF-IDF + Ridge Regression DSA grader in `ml/local_grader/`, served through FastAPI on port 8001. It loads the existing `ml/models/local-dsa-grader/model.joblib` artifact and does not retrain during application startup. The inference service combines the regressor prediction with explicit coverage of the question bank's authored key points, then returns a 0–10 technical answer-quality score with covered/missing rubric feedback.
 
-The repository contains a 4,039-example dataset (2,929 train, 468 validation, 642 test), a question-grouped split procedure, training and cross-validation code, round-one validation results and a Colab round-two notebook. Dataset sources include human-graded Mohler short-answer responses and DSA rubric-derived examples. The trained checkpoint is kept outside Git and must be supplied locally to the model service.
+The model's training examples are generated from the offline DSA question bank's reference answers and key points. These are rubric-derived weak labels, not a representative collection of human-scored candidate responses. The separate `ml/grading/` DistilRoBERTa pipeline is an experiment and is not used by the active application. The current question flow uses the offline DSA bank; Ollama and hosted LLM inference are not required.
 
-The current application sends question + reference answer as sequence one and candidate response as sequence two, matching the training tokenizer format. The model produces one technical answer-quality estimate. It does not independently predict communication, confidence, behavioral ability or job skills. The current question flow uses the offline DSA bank; Ollama and hosted LLM inference are not required.
+The grader estimates technical answer quality only. It does not independently predict communication, confidence, behavioral ability or job skills.
 
 ## What is evaluated
 
@@ -34,8 +34,8 @@ These controls improve consistency and transparency. They do not establish that 
 
 ## Known limitations and risks
 
-- Mohler data is an external short-answer dataset from a C++/data-structures course; its distribution may not match modern software engineering interviews or the DSA question bank.
-- DSA template answers are partly rubric-derived and can make generated-answer metrics optimistic. Source-specific validation results must be reported separately.
+- The active grader is trained from rubric-derived synthetic examples, so it may reward key-point wording and miss valid paraphrases or alternate correct approaches.
+- It has not yet been established that its scores agree with independent human ratings on representative real candidate answers.
 - The model returns a single technical score; it does not independently score all human competency dimensions.
 - The model can misjudge paraphrases, unusual but valid approaches, concise answers and domain-specific terminology.
 - Adaptive difficulty means candidates may receive different questions, making raw scores less directly comparable.
@@ -54,4 +54,4 @@ These controls improve consistency and transparency. They do not establish that 
 
 ## Suggested project-review explanation
 
-"IntervueAI uses a project-trained DistilRoBERTa answer-grading model for technical answer quality and an offline DSA question bank. The AI score is not reused as a measure of communication or confidence. A human interviewer independently assesses broader competencies, and the combined score is shown only when both assessments are available. This separation, consistent question criteria, transparent reporting and human oversight are fairness-oriented safeguards; we do not claim the model is bias-free or independently validated for hiring."
+"IntervueAI uses a locally trained TF-IDF + Ridge DSA answer grader with rubric-point feedback and an offline DSA question bank. The AI score is limited to technical answer quality, not communication or confidence. A human interviewer independently assesses broader competencies, and the combined score is shown only when both assessments are available. This separation and transparent reporting are fairness-oriented safeguards; we do not claim the model is bias-free or independently validated for hiring."
