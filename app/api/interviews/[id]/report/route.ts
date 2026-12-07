@@ -22,8 +22,8 @@ export async function GET(_request: Request, context: RouteContext) {
             title: true,
             jobTitle: true,
             status: true,
-            answers: { select: { id: true, question: { select: { type: true } } } },
-            questions: { select: { type: true } },
+            answers: { select: { id: true, question: { select: { type: true, question: true } } } },
+            questions: { select: { type: true, question: true } },
             evaluations: {
               include: { answer: { include: { question: { select: { type: true } } } }, evaluator: { select: { name: true } } },
               orderBy: { createdAt: "desc" },
@@ -52,19 +52,25 @@ export async function GET(_request: Request, context: RouteContext) {
     const roundScore = (values: number[]) => values.length
       ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
       : null;
+    const isIntroductionQuestion = (question: string, type: string) =>
+      type === "INTRODUCTION" || /hello, welcome to your interview/i.test(question);
     const aiScoreValues = aiEvaluations.flatMap((evaluation) => {
-      const type = evaluation.answer?.question.type;
+      const question = evaluation.answer?.question;
+      const type = question?.type;
       return type === "TECHNICAL" || type === "PROBLEM_SOLVING"
         ? [evaluation.technicalKnowledge]
         : [];
     });
     const aiOverallScore = roundScore(aiScoreValues);
     const aiBehavioralValues = aiEvaluations
-      .filter((evaluation) => evaluation.answer?.question.type === "BEHAVIORAL")
+      .filter((evaluation) => {
+        const question = evaluation.answer?.question;
+        return question && (question.type === "BEHAVIORAL" || isIntroductionQuestion(question.question, question.type));
+      })
       .map((evaluation) => evaluation.behavioral);
     const aiBehavioralScore = roundScore(aiBehavioralValues);
     const hasBehavioralQuestion = report.interview.questions.some(
-      (question) => question.type === "BEHAVIORAL",
+      (question) => question.type === "BEHAVIORAL" || isIntroductionQuestion(question.question, question.type),
     );
     const humanOverallKeys = [
       "technicalKnowledge", "problemSolving", "communication", "relevance",
