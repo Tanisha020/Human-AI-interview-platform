@@ -43,29 +43,34 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str], que
     answer = candidate.lower()
 
     # Recognize equivalent algorithm explanations and common pseudocode.
+    compact = compact_answer
+    left_names = {"left", "l", "i", "start"}
+    right_names = {"right", "r", "j", "end"}
+    has_left = bool(candidate_tokens & left_names)
+    has_right = bool(candidate_tokens & right_names)
+    starts_at_left = any(f"{name}=0" in compact for name in left_names) or "start" in candidate_tokens
+    starts_at_right = any(f"{name}=n-1" in compact for name in right_names) or "end" in candidate_tokens
+
     if "two pointers starting at both ends" in normalized_point:
-        if (
-            "left" in candidate_tokens and "right" in candidate_tokens
-            and ("n-1" in answer or "end" in candidate_tokens)
-            and ("left = 0" in answer or "left=0" in answer or "start" in candidate_tokens)
-        ):
+        if has_left and has_right and starts_at_left and starts_at_right:
             return True
 
     if "swaps elements and moves pointers towards the middle" in normalized_point:
-        if (
-            ("swap" in candidate_tokens or "swaps" in candidate_tokens)
-            and "left" in candidate_tokens and "right" in candidate_tokens
-            and ("increment" in candidate_tokens or "decrement" in candidate_tokens
-                 or "left++" in answer or "right--" in answer)
-        ):
+        moves_left = any(f"{name}++" in compact or f"{name}+=1" in compact for name in left_names)
+        moves_right = any(f"{name}--" in compact or f"{name}-=1" in compact for name in right_names)
+        if ("swap" in candidate_tokens or "swaps" in candidate_tokens) and has_left and has_right and moves_left and moves_right:
             return True
 
     if "stops when the pointers meet or cross" in normalized_point:
-        compact = compact_answer
-        if (
-            "left>=right" in compact or "left>right" in compact
-            or ("until" in candidate_tokens and "left" in candidate_tokens and "right" in candidate_tokens)
-        ):
+        meets_or_crosses = any(
+            f"{left}>={right}" in compact or f"{left}>{right}" in compact
+            for left, right in (("left", "right"), ("l", "r"), ("i", "j"))
+        )
+        loops_until_crossing = any(
+            f"{left}<{right}" in compact
+            for left, right in (("left", "right"), ("l", "r"), ("i", "j"))
+        )
+        if meets_or_crosses or loops_until_crossing or ("until" in candidate_tokens and has_left and has_right):
             return True
 
     has_last_kept_index = "nums[k-1]" in compact_answer
