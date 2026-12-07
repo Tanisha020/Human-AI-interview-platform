@@ -129,10 +129,8 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     for point in request.key_points:
         (covered if point_is_covered(point, candidate, candidate_tokens, request.question) else missing).append(point)
 
-    # Use explicit rubric evidence as the score. The TF-IDF/Ridge model was
-    # trained on synthetic rubric-derived examples, not human-scored answers;
-    # it is retained as a diagnostic estimate but must not lower a candidate's
-    # score when their explanation clearly demonstrates a rubric point.
+    # The authored rubric is the only scoring source. No synthetic model prediction
+    # is blended into a candidate's result.
     if not request.key_points:
         raise HTTPException(status_code=422, detail="This question has no grading rubric; automated scoring is unavailable.")
     rubric_coverage = len(covered) / len(request.key_points)
