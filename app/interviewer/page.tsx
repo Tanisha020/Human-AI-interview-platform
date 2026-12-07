@@ -28,6 +28,7 @@ export default async function InterviewerDashboardPage() {
       scheduledAt: "asc",
     },
     include: {
+      report: { select: { id: true } },
       participants: {
         include: {
           user: {
@@ -193,13 +194,21 @@ export default async function InterviewerDashboardPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-start">
+                      <div className="flex flex-wrap items-start gap-2">
                         <Link
                           href={`/interview/${interview.id}`}
                           className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
                         >
-                          View Interview
+                          {interview.status === "SCHEDULED" ? "Open Interview" : "View Interview"}
                         </Link>
+                        {interview.status === "COMPLETED" && interview.report && (
+                          <Link
+                            href={`/interview/${interview.id}/report`}
+                            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+                          >
+                            View Report
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
