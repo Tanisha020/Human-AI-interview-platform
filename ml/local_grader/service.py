@@ -60,6 +60,14 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> 
         "pointer" in candidate_tokens and bool(candidate_tokens & {"short", "minimum", "min", "smaller"})
     ):
         return True
+    if "write pointer" in normalized_point and "pointer" in candidate_tokens and (
+        "k" in candidate_tokens or "write" in candidate_tokens
+    ):
+        return True
+    if "turns clockwise" in normalized_point and "clockwise" in candidate_tokens and (
+        {"top", "right", "bottom", "left"}.issubset(candidate_tokens)
+    ):
+        return True
     if "single-row" in normalized_point or "single row" in normalized_point:
         if ("single" in candidate_tokens and "row" in candidate_tokens and "column" in candidate_tokens):
             return True
