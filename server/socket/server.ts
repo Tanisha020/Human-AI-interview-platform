@@ -212,7 +212,7 @@ async function generateAndSendAIQuestion(roomId: string) {
     console.log(`Generating real AI question | room: ${roomId}`);
 
     const context = await buildAIContext(roomId);
-    const useQuestionBank = (process.env.QUESTION_SOURCE || "ollama").toLowerCase() === "bank";
+    const useQuestionBank = true; // Current project flow is fully offline and uses the owned DSA bank.
     if (useQuestionBank) {
       const selected = await generateQuestionFromBank(roomId);
       if (selected) return { question: getInterviewState(roomId).currentQuestion || "", type: "TECHNICAL" as const };
@@ -814,7 +814,7 @@ socket.on(
         // Show THINKING state
         io.to(roomId).emit("interview:state", state);
 
-        console.log(`AI analyzing answer with ${process.env.AI_PROVIDER || "ollama"} | room: ${roomId}`);
+        console.log(`AI analyzing answer with ${process.env.AI_PROVIDER || "custom"} | room: ${roomId}`);
 
         // Build context BEFORE analysis
         const context = await buildAIContext(roomId);
