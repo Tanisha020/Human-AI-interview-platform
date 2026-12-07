@@ -59,4 +59,4 @@ These controls improve consistency and transparency. They do not establish that 
 
 ## Scoring calibration note
 
-The active local grader prioritizes explicit rubric coverage (90%) and uses the TF-IDF/Ridge prediction as a secondary signal (10%). The rubric matcher recognizes common equivalent explanations and pseudocode patterns, including two-pointer array reversal and sorted-array duplicate removal. This reduces penalties caused by wording differences. The synthetic training signal remains a limitation; scores are practice feedback and must be reviewed by a human.
+The active local grader uses explicit rubric coverage as the score. The TF-IDF/Ridge prediction is diagnostic only and cannot lower a score when rubric evidence is present. The rubric matcher recognizes common equivalent explanations and pseudocode patterns, including two-pointer array reversal and sorted-array duplicate removal; it also accounts for constraints stated in the question. Rule-based matching can still miss valid alternatives, and the synthetic training signal remains a limitation. Scores are practice feedback and must be reviewed by a human.
