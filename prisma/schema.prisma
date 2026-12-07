@@ -166,13 +166,13 @@ model Evaluation {
   evaluatorId String?
   source      EvaluationSource
 
-  technicalKnowledge Int
-  problemSolving    Int
-  communication     Int
-  relevance         Int
-  confidence        Int
-  behavioral        Int
-  jobSkills         Int
+  technicalKnowledge Float
+  problemSolving    Float
+  communication     Float
+  relevance         Float
+  confidence        Float
+  behavioral        Float
+  jobSkills         Float
 
   strengths  String?
   weaknesses String?
