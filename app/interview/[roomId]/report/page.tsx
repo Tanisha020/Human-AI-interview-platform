@@ -38,7 +38,7 @@ function scoreColor(score: number) {
 function sectionForQuestion(question: string, type: string) {
   if (type === "BEHAVIORAL") return "Communication & behavioral";
   const q = question.toLowerCase();
-  if (/array|string|graph|tree|heap|stack|queue|algorithm|complexity|sliding window|dynamic programming|linked list|hashmap|hash map|hashing|collision|sorting|searching|dsa/.test(q)) return "DSA & problem solving";
+  if (/array|string|matrix|spiral|pointer|container|subarray|substring|graph|tree|heap|stack|queue|algorithm|complexity|sliding window|dynamic programming|linked list|hashmap|hash map|hashing|collision|sorting|searching|binary search|recursion|backtracking|trie|interval|permutation|combination|palindrome|parentheses|prefix sum|two sum|dsa/.test(q)) return "DSA & problem solving";
   if (/database|dbms|sql|index|transaction|normalization|join|acid|query/.test(q)) return "DBMS & SQL";
   if (/operating system|process|thread|deadlock|synchroni[sz]ation|memory management|network|http|tcp|ip address|dns/.test(q)) return "OS & computer networks";
   if (/project|debug|architecture|system design|api|frontend|backend|react|deployment/.test(q)) return "Projects & engineering";
