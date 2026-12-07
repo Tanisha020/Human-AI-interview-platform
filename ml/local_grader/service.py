@@ -56,8 +56,14 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str], que
             return True
 
     if "swaps elements and moves pointers towards the middle" in normalized_point:
-        moves_left = any(f"{name}++" in compact or f"{name}+=1" in compact for name in left_names)
-        moves_right = any(f"{name}--" in compact or f"{name}-=1" in compact for name in right_names)
+        moves_left = (
+            any(f"{name}++" in compact or f"{name}+=1" in compact or f"{name}={name}+1" in compact for name in left_names)
+            or "increment" in candidate_tokens or "forward" in candidate_tokens
+        )
+        moves_right = (
+            any(f"{name}--" in compact or f"{name}-=1" in compact or f"{name}={name}-1" in compact for name in right_names)
+            or "decrement" in candidate_tokens or "backward" in candidate_tokens
+        )
         if ("swap" in candidate_tokens or "swaps" in candidate_tokens) and has_left and has_right and moves_left and moves_right:
             return True
 
