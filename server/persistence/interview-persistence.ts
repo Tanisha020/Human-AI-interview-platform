@@ -223,20 +223,33 @@ export async function persistFinalInterviewReport(interviewId: string): Promise<
     // not be counted as if it were another candidate answer.
     const scoredEvaluations = aiEvaluations.length ? aiEvaluations : allEvaluations;
     const dimensionValues = scoredEvaluations.flatMap((evaluation) => {
-      const values = [
-        evaluation.technicalKnowledge,
-        evaluation.problemSolving,
-        evaluation.communication,
-        evaluation.relevance,
-        evaluation.confidence,
-        evaluation.jobSkills,
-      ];
-      // Behavioral is not applicable to ordinary technical questions. Older
-      // evaluations often stored 0 here, which unfairly dragged down the total.
-      if (evaluation.answer?.question.type === "BEHAVIORAL" || !evaluation.answer) {
-        values.push(evaluation.behavioral);
+      const type = evaluation.answer?.question.type;
+      if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
+        return [evaluation.technicalKnowledge];
       }
-      return values;
+      if (type === "BEHAVIORAL") {
+        return [
+          evaluation.communication,
+          evaluation.relevance,
+          evaluation.confidence,
+          evaluation.behavioral,
+          evaluation.jobSkills,
+        ];
+      }
+      // Preserve all dimensions for a human summary assessment that is not
+      // linked to an individual answer.
+      if (!evaluation.answer) {
+        return [
+          evaluation.technicalKnowledge,
+          evaluation.problemSolving,
+          evaluation.communication,
+          evaluation.relevance,
+          evaluation.confidence,
+          evaluation.behavioral,
+          evaluation.jobSkills,
+        ];
+      }
+      return [];
     });
     const overallScore = dimensionValues.length
       ? Math.round((dimensionValues.reduce((sum, score) => sum + score, 0) / dimensionValues.length) * 10) / 10
@@ -248,7 +261,7 @@ export async function persistFinalInterviewReport(interviewId: string): Promise<
     const weaknesses = uniqueLines(scoredEvaluations.map((evaluation) => evaluation.weaknesses)).slice(0, 8).join("\n");
     const feedback = scoredEvaluations.map((evaluation) => evaluation.feedback).filter(Boolean).slice(-5).join("\n");
     const evaluatedAnswerCount = new Set(aiEvaluations.map((evaluation) => evaluation.answerId).filter(Boolean)).size;
-    const summary = `Interview completed with ${interview.answers.length} submitted answer(s) and ${evaluatedAnswerCount} answer(s) evaluated by AI. The overall score uses applicable dimensions from completed evaluations; behavioral scoring is excluded for technical questions.`;
+    const summary = `Interview completed with ${interview.answers.length} submitted answer(s) and ${evaluatedAnswerCount} answer(s) evaluated by AI. The overall score uses applicable dimensions from completed evaluations; the opening introduction is scored on communication and behavioral dimensions while technical questions use technical-answer quality.`;
 
     const recommendation =
       overallScore === null ? "Insufficient evaluation data" :
