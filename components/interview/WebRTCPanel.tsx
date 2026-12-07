@@ -251,6 +251,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
 
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
   const [aiTransitionText, setAITransitionText] = useState("");
+  const [isAITransitioning, setIsAITransitioning] = useState(false);
   const [interimTranscripts, setInterimTranscripts] = useState<InterimTranscript[]>([]);
 
   const [answerText, setAnswerText] = useState("");
@@ -406,6 +407,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
     if (!question) return;
 
     currentQuestionRef.current = question;
+    setIsAITransitioning(false);
     setInterviewState((previous) => ({
       ...previous,
       currentQuestion: question,
@@ -645,6 +647,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
       const text = data.text?.trim() || "";
       aiTransitionRef.current = text;
       setAITransitionText(text);
+      setIsAITransitioning(true);
     }
 
     function handleInterviewState(data: InterviewState) {
@@ -718,6 +721,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
       setInterimTranscripts([]);
       aiTransitionRef.current = "";
       setAITransitionText("");
+      setIsAITransitioning(false);
       currentQuestionRef.current = null;
       setInterviewState((previous) => ({
         ...previous,
@@ -1451,6 +1455,9 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
     // the server broadcasts the authoritative state to both participants.
     if (action === "RESET_QUESTION") {
       currentQuestionRef.current = null;
+      aiTransitionRef.current = "";
+      setAITransitionText("");
+      setIsAITransitioning(false);
       setAnswerText("");
       setInterimText("");
       setInterimTranscripts([]);
@@ -1845,6 +1852,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
               </div>
 
               <textarea
+                disabled={isAITransitioning}
                 value={answerText}
                 onChange={(event) => setAnswerText(event.target.value)}
                 placeholder={
@@ -1879,7 +1887,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
                 <button
                   type="button"
                   onClick={submitCandidateAnswer}
-                  disabled={!roomJoined || !answerText.trim()}
+                  disabled={!roomJoined || !answerText.trim() || isAITransitioning}
                   className="rounded-xl bg-blue-600 px-3 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Submit Answer
