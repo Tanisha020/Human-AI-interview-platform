@@ -15,7 +15,7 @@ IntervueAI is a real-time interview platform where a human interviewer and an AI
 - Separate human interviewer assessment and a transparent combined report.
 - Signed, expiring Socket.IO room tickets and database-backed room authorization.
 
-## Model and training data
+## Offline grading design
 
 The active application uses explicit rubric-point coverage from the offline question bank as its DSA score. The active grader is deterministic and requires no model artifact, model training, Ollama installation or hosted AI API. Questions without an authored rubric are marked unavailable for automated scoring rather than receiving an invented score.
 
@@ -25,7 +25,7 @@ See [ml/local_grader/README.md](./ml/local_grader/README.md) for the active serv
 
 ## Scoring and fairness safeguards
 
-- Explicit question-specific rubric evidence is used for technical answer quality; the experimental model estimate is diagnostic only.
+- Explicit question-specific rubric evidence is the only source of the DSA technical score; no experimental ML estimate is blended into it.
 - Human interviewers independently assess competencies such as communication, relevance, confidence, behavioral evidence and job skills.
 - The combined score is available only when both a technical AI assessment and a human competency assessment exist. It weights those two components equally; human technical/problem-solving ratings remain visible but are not counted twice.
 - Introduction prompts and unanswered questions are not treated as technical failures or zero scores.
@@ -67,15 +67,13 @@ Run commands from the repository root.
    npx prisma migrate deploy
    ```
 
-4. Install the model-service dependencies:
+4. Install the local grader service dependencies:
 
    ```powershell
    python -m pip install -r ml/local_grader/requirements.txt
    ```
 
-5. Ensure your existing model file is present at `ml/models/local-dsa-grader/model.joblib`. Do not retrain it.
-
-6. Start the local DSA grader in terminal 1:
+5. Start the local DSA grader in terminal 1:
 
    ```powershell
    python -m uvicorn ml.local_grader.service:app --host 127.0.0.1 --port 8001
@@ -83,19 +81,19 @@ Run commands from the repository root.
 
    Verify `http://127.0.0.1:8001/health` reports `"status":"ready"` and `"model_type":"deterministic-rubric-matcher"`.
 
-7. Start Next.js in terminal 2:
+6. Start Next.js in terminal 2:
 
    ```powershell
    npm run dev
    ```
 
-8. Start Socket.IO in terminal 3:
+7. Start Socket.IO in terminal 3:
 
    ```powershell
    npm run socket
    ```
 
-9. Open [http://localhost:3000](http://localhost:3000), sign in with an interviewer account, create an interview and open the room.
+8. Open [http://localhost:3000](http://localhost:3000), sign in with an interviewer account, create an interview and open the room.
 
 ## Environment variables
 
