@@ -14,3 +14,8 @@ python -m uvicorn ml.local_grader.service:app --host 127.0.0.1 --port 8001
 ```
 
 The health endpoint is `http://127.0.0.1:8001/health`. The model file is a local artifact and is intentionally not committed to Git. Do not run the training script unless you explicitly intend to retrain it.
+
+
+## Scoring calibration
+
+The grader uses 90% explicit rubric coverage and 10% TF-IDF/Ridge prediction. Rubric matching recognizes equivalent pseudocode and common formulations (for example, left/right pointers, swapping while moving inward, and comparing against nums[k - 1] in a sorted-array deduplication solution). This is intended to avoid treating correct algorithmic explanations as missing merely because they differ from the reference wording.
