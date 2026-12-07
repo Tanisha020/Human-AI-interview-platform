@@ -266,7 +266,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">3. Human oversight</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-300">Communication, confidence, job skills and behavioral competencies are assessed by the human interviewer, not inferred from a technical DSA score. The interviewer can review the candidate's answers and submit an independent evaluation.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-300">Communication, confidence, job skills and behavioral competencies are assessed by the human interviewer, not inferred from a technical DSA score. The interviewer can review the candidate&apos;s answers and submit an independent evaluation.</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">4. No penalty for missing evaluations</h3>
