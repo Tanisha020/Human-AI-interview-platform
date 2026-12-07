@@ -209,49 +209,6 @@ export default async function InterviewerDashboardPage() {
           )}
         </section>
 
-        {/* Management */}
-        <section className="mt-10">
-          <h2 className="text-xl font-bold text-slate-900">
-            Interview Management
-          </h2>
-
-          <div className="mt-5 grid gap-5 md:grid-cols-3">
-            <div className="rounded-xl border bg-white p-6 shadow-sm">
-              <h3 className="font-semibold text-slate-900">Create Interview</h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Schedule a new human + AI interview.
-              </p>
-
-              <Link
-                href="/interviewer/interviews/new"
-                className="mt-4 inline-block text-sm font-medium text-blue-600 hover:text-blue-700"
-              >
-                Create →
-              </Link>
-            </div>
-
-            <div className="rounded-xl border bg-white p-6 shadow-sm">
-              <h3 className="font-semibold text-slate-900">
-                Candidate Management
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Manage candidates assigned to your interviews.
-              </p>
-            </div>
-
-            <div className="rounded-xl border bg-white p-6 shadow-sm">
-              <h3 className="font-semibold text-slate-900">
-                Interview Reports
-              </h3>
-
-              <p className="mt-2 text-sm text-slate-500">
-                Review completed interview reports and evaluations.
-              </p>
-            </div>
-          </div>
-        </section>
       </div>
     </main>
   );
