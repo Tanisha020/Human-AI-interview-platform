@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { prisma } from "@/lib/db/prisma";
+import ReportDownloadButton from "./report-download-button";
 
 export const instant = false;
 
@@ -169,7 +170,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI scores include only dimensions supported by the DSA grader; communication, confidence, and job skills are not inferred from its technical score. Answers without an evaluation are not counted as zero.`;
 
   return (
-    <main className="min-h-screen bg-[#05080d] text-slate-100">
+    <main className="print-report min-h-screen bg-[#05080d] text-slate-100">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -177,9 +178,9 @@ export default async function InterviewReportPage({ params }: PageProps) {
             <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">{report.interview.title}</h1>
             <p className="mt-2 text-sm text-slate-400">{report.interview.jobTitle} · Candidate: {report.candidate.name}</p>
           </div>
-          <Link href={isCandidate ? "/dashboard#reports" : "/interviewer"} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5">
+          <div className="no-print flex flex-wrap items-center gap-2"><ReportDownloadButton /><Link href={isCandidate ? "/dashboard#reports" : "/interviewer"} className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-white/5">
             ← Back
-          </Link>
+          </Link></div>
         </header>
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#0b111b] p-5 sm:p-7">
@@ -345,7 +346,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
           </div>
         </section>
 
-        <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-500">
+        <footer className="no-print mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5 text-xs text-slate-500">
           <p>Generated from the evaluations saved by IntervueAI. Scores are practice feedback, not a hiring decision.</p>
           <Link href={isCandidate ? "/dashboard#reports" : "/interviewer"} className="font-medium text-cyan-200 hover:text-cyan-100">Back to dashboard ↑</Link>
         </footer>
