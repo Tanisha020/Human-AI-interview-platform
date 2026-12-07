@@ -50,11 +50,9 @@ def grade(request: GradeRequest) -> dict[str, Any]:
     if model is None or tokenizer is None:
         raise HTTPException(status_code=503, detail="Fine-tuned model is not loaded.")
 
-    reference = request.reference_answer
-    if request.key_points:
-        reference = f"{reference} Key points: {'; '.join(request.key_points)}"
-
-    first = f"Question: {request.question} Reference: {reference}"
+    # Keep inference formatting identical to train_grader.py: the training
+    # tokenizer receives only question + reference as sequence one and the
+    # candidate response as sequence two. Rubric metadata is not injected.
     inputs = tokenizer(
         first,
         request.answer,
