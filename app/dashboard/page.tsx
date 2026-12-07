@@ -18,7 +18,7 @@ type ReportScoreEvaluation = {
   answer: { question: { type: string } } | null;
 };
 
-function getCombinedReportScore(evaluations: ReportScoreEvaluation[]) {
+function getCombinedReportScore(evaluations: ReportScoreEvaluation[], hasBehavioralQuestion: boolean) {
   const aiTechnical = evaluations
     .filter((item) => item.source === "AI" && item.answerId &&
       (item.answer?.question.type === "TECHNICAL" || item.answer?.question.type === "PROBLEM_SOLVING"))
@@ -31,7 +31,7 @@ function getCombinedReportScore(evaluations: ReportScoreEvaluation[]) {
   const humanKeys: (keyof ReportScoreEvaluation)[] = [
     "communication", "relevance", "confidence", "jobSkills",
   ];
-  if (evaluations.some((item) => item.answer?.question.type === "BEHAVIORAL")) {
+  if (hasBehavioralQuestion) {
     humanKeys.push("behavioral");
   }
   const humanValues = humanKeys.map((key) => human[key] as number);
@@ -74,6 +74,7 @@ export default async function CandidateDashboardPage() {
       evaluations: {
         include: { answer: { include: { question: { select: { type: true } } } } },
       },
+      questions: { select: { type: true } },
     },
   });
 
@@ -237,8 +238,8 @@ export default async function CandidateDashboardPage() {
                     <div>
                       <p className="font-medium text-slate-900">{interview.title}</p>
                       <p className="mt-1 text-sm text-slate-500">
-                        {interview.jobTitle} · Score: {getCombinedReportScore(interview.evaluations) ?? "Awaiting both assessments"}
-                        {getCombinedReportScore(interview.evaluations) !== null ? "/10" : ""}
+                        {interview.jobTitle} · Score: {getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL")) ?? "Awaiting both assessments"}
+                        {getCombinedReportScore(interview.evaluations, interview.questions.some((question) => question.type === "BEHAVIORAL")) !== null ? "/10" : ""}
                       </p>
                     </div>
                     <Link href={`/interview/${interview.id}/report`} className="inline-flex w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
