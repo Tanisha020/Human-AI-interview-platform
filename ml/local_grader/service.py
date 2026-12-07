@@ -99,7 +99,7 @@ def grade(request: GradeRequest) -> dict[str, Any]:
         f"question: {request.question} reference: {request.reference_answer} "
         f"key points: {' '.join(request.key_points)} candidate answer: {candidate}"
     )
-    predicted = max(0.0, min(1.0, float(model.predict([text])[0]))
+    predicted = max(0.0, min(1.0, float(model.predict([text])[0])))
 
     candidate_tokens = tokens(candidate)
     covered = []
