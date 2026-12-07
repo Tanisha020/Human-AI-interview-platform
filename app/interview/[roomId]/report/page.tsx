@@ -36,7 +36,17 @@ function scoreColor(score: number) {
   return "text-rose-300";
 }
 
+function isIntroductionQuestion(question: string, type: string) {
+  return type === "INTRODUCTION" || /hello, welcome to your interview/i.test(question);
+}
+
+function questionTypeLabel(question: string, type: string) {
+  if (isIntroductionQuestion(question, type)) return "introduction";
+  return type.toLowerCase().replaceAll("_", " ");
+}
+
 function sectionForQuestion(question: string, type: string) {
+  if (isIntroductionQuestion(question, type)) return "Introduction & background";
   if (type === "BEHAVIORAL") return "Communication & behavioral";
   const q = question.toLowerCase();
   if (/array|string|matrix|spiral|pointer|container|subarray|substring|graph|tree|heap|stack|queue|algorithm|complexity|sliding window|dynamic programming|linked list|hashmap|hash map|hashing|collision|sorting|searching|binary search|recursion|backtracking|trie|interval|permutation|combination|palindrome|parentheses|prefix sum|two sum|dsa/.test(q)) return "DSA & problem solving";
@@ -109,11 +119,8 @@ export default async function InterviewReportPage({ params }: PageProps) {
 
   // The local grader evaluates DSA questions technically and uses a separate
   // introduction rubric for communication and behavioral competencies.
-  function applicableAIDimensions(type: string): DimensionKey[] {
-    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
-      return ["technicalKnowledge"];
-    }
-    if (type === "BEHAVIORAL") {
+  function applicableAIDimensions(type: string, question = ""): DimensionKey[] {
+    if (isIntroductionQuestion(question, type) || type === "BEHAVIORAL") {
       return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
     }
     return [];
@@ -122,13 +129,13 @@ export default async function InterviewReportPage({ params }: PageProps) {
     const items = evaluatedAnswers.filter((item) => item.section === name && item.evaluation);
     const scores = items.flatMap((item) => {
       const e = item.evaluation!;
-      return applicableAIDimensions(item.question.type).map((key) => e[key]);
+      return applicableAIDimensions(item.question.type, item.question.question).map((key) => e[key]);
     });
     const score = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
     return { name, score, evaluated: items.length, total: answers.filter((item) => item.section === name).length };
   });
   const dimensionScores = DIMENSIONS.map(([key, label]) => {
-    const applicable = evaluatedAnswers.filter((item) => applicableAIDimensions(item.question.type).includes(key));
+    const applicable = evaluatedAnswers.filter((item) => applicableAIDimensions(item.question.type, item.question.question).includes(key));
     const values = applicable.map((item) => item.evaluation![key]);
     const score = values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10 : null;
     return { key, label: key === "technicalKnowledge" ? "Technical answer quality" : label, score, count: values.length };
@@ -137,13 +144,13 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const improvements = [...new Set(evaluatedAnswers.flatMap((item) => safeLines(item.evaluation?.weaknesses)))].slice(0, 8);
   const overallValues = evaluatedAnswers.flatMap((item) => {
     const e = item.evaluation!;
-    return applicableAIDimensions(item.question.type).map((key) => e[key]);
+    return applicableAIDimensions(item.question.type, item.question.question).map((key) => e[key]);
   });
   const humanDimensionKeys: DimensionKey[] = [
     "technicalKnowledge", "problemSolving", "communication", "relevance",
     "confidence", "behavioral", "jobSkills",
   ];
-  const hasBehavioralQuestion = report.interview.questions.some((question) => question.type === "BEHAVIORAL");
+  const hasBehavioralQuestion = report.interview.questions.some((question) => question.type === "BEHAVIORAL" || isIntroductionQuestion(question.question, question.type));
   const humanValues = latestHumanEvaluation
     ? humanDimensionKeys
         .filter((key) => key !== "behavioral" || hasBehavioralQuestion)
@@ -158,7 +165,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
   // Human technical/problem-solving scores are intentionally excluded here
   // to avoid counting technical ability twice.
   const aiTechnicalValues = evaluatedAnswers
-    .filter((item) => item.question.type === "TECHNICAL" || item.question.type === "PROBLEM_SOLVING")
+     .filter((item) => item.question.type === "TECHNICAL" || item.question.type === "PROBLEM_SOLVING")
     .map((item) => item.evaluation!.technicalKnowledge);
   const aiTechnicalScore = aiTechnicalValues.length
     ? aiTechnicalValues.reduce((sum, value) => sum + value, 0) / aiTechnicalValues.length
@@ -190,7 +197,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const questionCount = report.interview.questions.length;
   const answerCount = answers.length;
   const evaluationCount = evaluatedAnswers.length;
-  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI DSA scores use technical-answer quality, while the opening introduction is assessed separately for communication and behavioral competencies. Answers without an evaluation are not counted as zero.`;
+  const reportSummary = `Reviewed ${answerCount} submitted answer(s). ${evaluationCount} answer(s) received an AI evaluation. AI DSA scores use technical-answer quality. Introduction answers are classified separately from technical questions; older answers without a saved introduction evaluation remain unscored. Answers without an evaluation are not counted as zero.`;
 
   return (
     <main className="print-report min-h-screen bg-[#05080d] text-slate-100">
@@ -373,8 +380,8 @@ export default async function InterviewReportPage({ params }: PageProps) {
             {answers.map(({ question, answer, evaluation }, index) => (
               <article key={answer.id} className="rounded-2xl border border-white/10 bg-[#0b111b] p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Question {index + 1} · {question.type.toLowerCase().replaceAll("_", " ")}</p>
-                  <span className={`rounded-full border border-white/10 px-3 py-1 text-xs font-semibold ${evaluation ? scoreColor(applicableAIDimensions(question.type).reduce((sum, key) => sum + evaluation[key], 0) / applicableAIDimensions(question.type).length) : "text-slate-400"}`}>{evaluation ? "AI evaluated" : "Not evaluated"}</span>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">Question {index + 1} · {questionTypeLabel(question.question, question.type)}</p>
+                  <span className={`rounded-full border border-white/10 px-3 py-1 text-xs font-semibold ${evaluation ? scoreColor(applicableAIDimensions(question.type, question.question).reduce((sum, key) => sum + evaluation[key], 0) / Math.max(1, applicableAIDimensions(question.type, question.question).length)) : "text-slate-400"}`}>{evaluation ? "AI evaluated" : "Not evaluated"}</span>
                 </div>
                 <h3 className="mt-3 font-semibold leading-6">{question.question}</h3>
                 <div className="mt-4 rounded-xl bg-black/25 p-4">
@@ -384,7 +391,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
                 {evaluation ? (
                   <>
                     <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                      {DIMENSIONS.filter(([key]) => applicableAIDimensions(question.type).includes(key)).map(([key, label]) => (
+                      {DIMENSIONS.filter(([key]) => applicableAIDimensions(question.type, question.question).includes(key)).map(([key, label]) => (
                         <div key={key} className="rounded-lg border border-white/10 p-3">
                           <p className="text-xs text-slate-400">{label}</p>
                           <p className={`mt-1 font-semibold ${scoreColor(evaluation[key as DimensionKey])}`}>{evaluation[key as DimensionKey]}/10</p>
