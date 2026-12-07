@@ -256,7 +256,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">2. Transparent scoring rubric</h3>
-              <p className="mt-2 text-sm leading-6 text-slate-300">The local grader combines explicit rubric-point coverage (75%) with its TF-IDF/Ridge model estimate (25%). The report shows strengths and missing points so a score can be reviewed.</p>
+              <p className="mt-2 text-sm leading-6 text-slate-300">The local grader prioritizes explicit rubric evidence (90%) and uses the TF-IDF/Ridge estimate as a secondary signal (10%). Equivalent explanations and common pseudocode are recognized; the report shows covered and missing points for review.</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-black/20 p-4">
               <h3 className="font-semibold text-emerald-200">3. Human oversight</h3>
