@@ -48,6 +48,42 @@ def point_is_covered(point: str, candidate: str, candidate_tokens: set[str]) -> 
     normalized_point = point.lower()
     compact_answer = re.sub(r"\s+", "", candidate.lower())
 
+    answer = candidate.lower()
+
+    # Recognize equivalent algorithm explanations and common pseudocode.
+    if "two pointers starting at both ends" in normalized_point:
+        if (
+            "left" in candidate_tokens and "right" in candidate_tokens
+            and ("n-1" in answer or "end" in candidate_tokens)
+            and ("left = 0" in answer or "left=0" in answer or "start" in candidate_tokens)
+        ):
+            return True
+
+    if "swaps elements and moves pointers towards the middle" in normalized_point:
+        if (
+            ("swap" in candidate_tokens or "swaps" in candidate_tokens)
+            and "left" in candidate_tokens and "right" in candidate_tokens
+            and ("increment" in candidate_tokens or "decrement" in candidate_tokens
+                 or "left++" in answer or "right--" in answer)
+        ):
+            return True
+
+    if "stops when the pointers meet or cross" in normalized_point:
+        compact = re.sub(r"\\s+", "", answer)
+        if (
+            "left>=right" in compact or "left>right" in compact
+            or ("until" in candidate_tokens and "left" in candidate_tokens and "right" in candidate_tokens)
+        ):
+            return True
+
+    has_last_kept_index = bool(re.search(r"nums\\s*\\[\\s*k\\s*-\\s*1\\s*\\]", answer))
+    if "compares with the last kept value" in normalized_point:
+        if has_last_kept_index or "last kept" in answer or "previous unique" in answer:
+            return True
+    if "relies on sorted order" in normalized_point:
+        if "sorted" in candidate_tokens or has_last_kept_index:
+            return True
+
     # Recognize common code-level formulations that have little literal overlap.
     if "two positions back" in normalized_point or "value two positions" in normalized_point:
         if re.search(r"(?:nums)?\[?k\s*-\s*2\]?", candidate.lower()) or "two positions" in candidate.lower() or "two back" in candidate.lower():
