@@ -107,19 +107,12 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const latestHumanEvaluation = humanEvaluations[0] ?? null;
   const sectionNames = [...new Set(answers.map((item) => item.section))];
 
-  // The local DSA model only estimates technical knowledge, problem solving,
-  // and relevance. Do not present database fallback values as AI assessments
-  // of confidence, communication, or job skills.
+  // The active local model is a DSA technical-answer grader only.
+  // Human assessment covers communication and other non-technical competencies.
   function applicableAIDimensions(type: string): DimensionKey[] {
-    if (type === "BEHAVIORAL") {
-      return ["communication", "relevance", "confidence", "behavioral", "jobSkills"];
-    }
-    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
-      // The current local DSA model produces one rubric-based answer-quality
-      // score. Do not duplicate that single prediction across several metrics.
-      return ["technicalKnowledge"];
-    }
-    return [];
+    return type === "TECHNICAL" || type === "PROBLEM_SOLVING"
+      ? ["technicalKnowledge"]
+      : [];
   }
   const sections = sectionNames.map((name) => {
     const items = evaluatedAnswers.filter((item) => item.section === name && item.evaluation);
@@ -185,11 +178,11 @@ export default async function InterviewReportPage({ params }: PageProps) {
     : null;
   const overallText = overall === null ? "Awaiting enough evaluation data" : scoreLabel(overall);
   const recommendation =
-    overall === null ? "Not enough evaluated answers yet" :
-    overall >= 8 ? "Strong performance" :
-    overall >= 6.5 ? "Good progress — keep practicing" :
-    overall >= 5 ? "Developing — focus on the improvement areas" :
-    "Practice recommended — use the question-by-question feedback as a guide";
+    combinedOverall === null ? "Awaiting both technical and human assessment" :
+    combinedOverall >= 8 ? "Strong performance" :
+    combinedOverall >= 6.5 ? "Good progress — review the improvement areas" :
+    combinedOverall >= 5 ? "Developing — focus on the improvement areas" :
+    "Further review recommended";
   const questionCount = report.interview.questions.length;
   const answerCount = answers.length;
   const evaluationCount = evaluatedAnswers.length;
@@ -218,7 +211,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
               <p className="mt-1 text-xs text-slate-400">{combinedOverall === null ? "Needs AI + human assessment" : "50% AI technical · 50% human competencies"}</p>
             </div>
             <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] p-4">
-              <p className="text-xs text-cyan-200">AI overall score</p>
+              <p className="text-xs text-cyan-200">AI technical score</p>
               <p className={`mt-2 text-3xl font-bold ${overall === null ? "text-slate-300" : scoreColor(overall)}`}>{overall === null ? "—" : overall.toFixed(1)}<span className="text-base font-medium text-slate-500">/10</span></p>
               <p className="mt-1 text-xs text-slate-400">{overallText}</p>
             </div>
@@ -279,7 +272,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
 
         <section className="mt-8">
           <h2 className="text-xl font-bold">AI section-wise rating</h2>
-          <p className="mt-1 text-sm text-slate-400">These topic scores come from the AI grader only. The human interviewer&apos;s independent scores are shown separately below. Unscored answers are not counted as zero.</p>
+          <p className="mt-1 text-sm text-slate-400">These topic scores come from the local DSA grader and include only technical/problem-solving answers. Human competencies are shown separately below. Unscored answers are not counted as zero.</p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sections.map((section) => (
               <div key={section.name} className="rounded-xl border border-white/10 bg-[#0b111b] p-4">
@@ -297,7 +290,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
         </section>
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#0b111b] p-5 sm:p-7">
-          <h2 className="text-xl font-bold">Detailed feedback on evaluation parameters</h2>
+          <h2 className="text-xl font-bold">Technical grading details</h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {dimensionScores.map((dimension) => (
               <div key={dimension.key} className="rounded-xl border border-white/10 bg-black/20 p-4">
@@ -328,7 +321,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-xl font-bold">Human interviewer evaluation</h2>
-              <p className="mt-1 text-sm text-slate-400">The interviewer&apos;s independent assessment is shown separately from the AI grader.</p>
+              <p className="mt-1 text-sm text-slate-400">The interviewer&apos;s independent competency assessment is shown separately from the technical model score.</p>
             </div>
             <span className="rounded-full border border-blue-400/20 bg-blue-400/10 px-3 py-1 text-xs font-semibold text-blue-200">
               {latestHumanEvaluation ? "Submitted by interviewer" : "Not submitted"}
