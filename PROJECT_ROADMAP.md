@@ -14,10 +14,12 @@ This roadmap distinguishes code present in the repository, model artifacts that 
 - Offline DSA bank: 315 questions (125 easy, 125 medium, 65 hard), with reference answers and rubric points.
 - Answer-grading dataset: 4,039 examples; 2,929 train, 468 validation and 642 test. Splits are grouped by question to reduce question leakage.
 - Dataset sources: human-graded Mohler answers, DSA rubric-derived template answers, optional LLM-generated examples, and a human-review workflow.
-- Fine-tuning code: DistilRoBERTa sequence regression, validation/seed selection, five-group cross-validation and a Colab round-two notebook.
-- Round-one validation results are checked in. Round-two results/checkpoint are not checked in; the checkpoint is stored outside Git because of its size.
-- FastAPI/Transformers serving code: `ml/grading/model_service.py`; expects a fine-tuned checkpoint under `ml/models/grader-round2` or `MODEL_DIR`.
-- Live TypeScript scoring path now calls the project-trained model service on port 8000. Ollama is not required for the current question or scoring path.
+- Active grader: TF-IDF + Ridge Regression in `ml/local_grader/`, using rubric-derived examples from the offline DSA bank.
+- The existing local model artifact is `ml/models/local-dsa-grader/model.joblib`; it is not tracked in Git and must be preserved locally.
+- FastAPI serving code: `ml/local_grader/service.py`; loads the saved artifact and serves on port 8001. It does not train on startup.
+- The service combines the learned regressor prediction with key-point coverage to produce score and rubric feedback.
+- The separate DistilRoBERTa work under `ml/grading/` and `ml/training/` is experimental/archived and is not the active application grader.
+- Live TypeScript scoring path calls the local DSA service on port 8001. Ollama is not required for the current question or scoring path.
 - Model output is one technical answer-quality score. It must not be copied into communication, confidence, behavioral or job-skill scores.
 - Adaptive difficulty uses recent technical answer scores and avoids repeating question IDs within the live process.
 - The app uses the offline question bank rather than a hosted generative question provider.
@@ -35,8 +37,8 @@ These are fairness-oriented design safeguards, not proof of demographic fairness
 
 ## Remaining work
 
-1. Confirm the locally trained round-two checkpoint exists and its validation/CV results correspond to the selected model; do not silently substitute the TF-IDF baseline.
-2. Start the fine-tuned model service and verify `/health` and a representative `/grade` request.
+1. Confirm the existing local model artifact `ml/models/local-dsa-grader/model.joblib` remains present.
+2. Start the local DSA grader service and verify `/health` and a representative `/grade` request without retraining.
 3. Verify the training/inference input format and preserve the held-out test set for a single final evaluation.
 4. Review the human-scored sample and calculate model-versus-human agreement using the checked-in agreement script; report source-specific metrics separately.
 5. Run a complete two-browser interview: login, schedule, join, audio/video, speech transcript, candidate answer, AI score, human takeover, reset, next question, end, persisted evaluation and report.
@@ -49,10 +51,9 @@ These are fairness-oriented design safeguards, not proof of demographic fairness
 ```env
 AI_PROVIDER=custom
 QUESTION_SOURCE=bank
-CUSTOM_MODEL_URL=http://127.0.0.1:8000
-CUSTOM_MODEL_TIMEOUT_MS=20000
-MODEL_DIR=ml/models/grader-round2
-MODEL_MAX_LENGTH=512
+DOMAIN_GRADER_URL=http://127.0.0.1:8001
+DOMAIN_GRADER_TIMEOUT_MS=10000
+DOMAIN_GRADER_MODEL_DIR=ml/models/local-dsa-grader
 ```
 
-The model fine-tunes a pretrained DistilRoBERTa encoder; it is project-trained, not trained from random initialization. Keep model checkpoints and credentials out of Git. Never claim bias-free or validated hiring-grade scoring without representative human-reviewed evidence.
+The active grader is a lightweight TF-IDF + Ridge model trained from rubric-derived examples, not a transformer. Keep the saved model artifact and credentials out of Git. Never claim bias-free or validated hiring-grade scoring without representative human-reviewed evidence.
