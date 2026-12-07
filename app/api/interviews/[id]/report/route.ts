@@ -24,8 +24,8 @@ export async function GET(_request: Request, context: RouteContext) {
             status: true,
             answers: { select: { id: true } },
             evaluations: {
-              where: { source: "AI" },
-              include: { answer: { include: { question: { select: { type: true } } } } },
+              include: { answer: { include: { question: { select: { type: true } } } }, evaluator: { select: { name: true } } },
+              orderBy: { createdAt: "desc" },
             },
           },
         },
@@ -47,31 +47,33 @@ export async function GET(_request: Request, context: RouteContext) {
     const aiEvaluations = report.interview.evaluations.filter(
       (evaluation) => evaluation.source === "AI" && evaluation.answerId,
     );
-    const applicableScores = aiEvaluations.flatMap((evaluation) => {
-      const scores = [
-        evaluation.technicalKnowledge,
-        evaluation.problemSolving,
-        evaluation.communication,
-        evaluation.relevance,
-        evaluation.confidence,
-        evaluation.jobSkills,
-      ];
-      // Behavioral is not relevant to technical answers; older records often
-      // stored zero here and that should not lower the overall score.
-      if (evaluation.answer?.question.type === "BEHAVIORAL") scores.push(evaluation.behavioral);
-      return scores;
-    });
-    const overallScore = applicableScores.length
-      ? Math.round((applicableScores.reduce((sum, score) => sum + score, 0) / applicableScores.length) * 10) / 10
+    const humanEvaluation = report.interview.evaluations.find((evaluation) => evaluation.source === "HUMAN") ?? null;
+    const roundScore = (values: number[]) => values.length
+      ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
+      : null;
+    const aiTechnical = aiEvaluations
+      .filter((evaluation) => evaluation.answer?.question.type === "TECHNICAL" || evaluation.answer?.question.type === "PROBLEM_SOLVING")
+      .map((evaluation) => evaluation.technicalKnowledge);
+    const aiBehavioral = aiEvaluations
+      .filter((evaluation) => evaluation.answer?.question.type === "BEHAVIORAL")
+      .flatMap((evaluation) => [evaluation.communication, evaluation.relevance, evaluation.confidence, evaluation.behavioral, evaluation.jobSkills]);
+    const aiOverallScore = roundScore([...aiTechnical, ...aiBehavioral]);
+    const humanKeys = ["communication", "relevance", "confidence", "jobSkills"];
+    if (report.interview.evaluations.some((evaluation) => evaluation.answer?.question.type === "BEHAVIORAL")) humanKeys.push("behavioral");
+    const humanOverallScore = humanEvaluation
+      ? roundScore(humanKeys.map((key) => humanEvaluation[key as keyof typeof humanEvaluation] as number))
+      : null;
+    const combinedOverallScore = aiTechnical.length && humanOverallScore !== null
+      ? Math.round(((roundScore(aiTechnical)! + humanOverallScore) / 2) * 10) / 10
       : null;
     const recommendation =
-      overallScore === null ? "Not enough evaluated answers yet" :
-      overallScore >= 8 ? "Strong performance" :
-      overallScore >= 6.5 ? "Good progress — keep practicing" :
-      overallScore >= 5 ? "Developing — focus on the improvement areas" :
-      "Practice recommended — use the question-by-question feedback as a guide";
+      combinedOverallScore === null ? "Awaiting both AI technical and human competency assessments" :
+      combinedOverallScore >= 8 ? "Strong performance" :
+      combinedOverallScore >= 6.5 ? "Good progress — review the improvement areas" :
+      combinedOverallScore >= 5 ? "Developing — focus on the improvement areas" :
+      "Further review recommended";
     const evaluatedAnswerCount = new Set(aiEvaluations.map((evaluation) => evaluation.answerId)).size;
-    const summary = `Reviewed ${report.interview.answers.length} submitted answer(s). ${evaluatedAnswerCount} answer(s) received an AI evaluation. Behavioral scores are excluded for technical questions, and answers without an evaluation are not counted as zero.`;
+    const summary = `Reviewed ${report.interview.answers.length} submitted answer(s). ${evaluatedAnswerCount} answer(s) received an AI evaluation. The combined score weights AI technical answer quality and human-rated competencies equally. Answers without an evaluation are not counted as zero.`;
     const reportFields = {
       id: report.id,
       interviewId: report.interviewId,
@@ -83,7 +85,7 @@ export async function GET(_request: Request, context: RouteContext) {
     };
 
     return NextResponse.json({
-      report: { ...reportFields, overallScore, recommendation, summary },
+      report: { ...reportFields, overallScore: combinedOverallScore, aiOverallScore, humanOverallScore, combinedOverallScore, recommendation, summary },
     });
   } catch (error) {
     console.error("Fetch interview report failed:", error);
