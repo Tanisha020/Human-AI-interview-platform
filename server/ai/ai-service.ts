@@ -27,7 +27,7 @@ function evaluateIntroduction(answer: string): AIAnswerAnalysis {
   let score = 7.2 + coveredAreas * 0.35;
   if (words.length >= 65 && words.length <= 180) score += 0.25;
   else if (words.length >= 35 && words.length <= 220) score += 0.1;
-  if (/[.!?].+[.!?]/s.test(text)) score += 0.15;
+  if (text.split(/[.!?]+/).filter((part) => part.trim()).length >= 2) score += 0.15;
   if (words.length < 20) score = Math.min(score, 6.5);
   score = Math.round(Math.min(9.5, Math.max(5.5, score)) * 10) / 10;
 
