@@ -128,3 +128,62 @@
     @apply font-sans;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  body * {
+    visibility: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-report {
+    min-height: 0 !important;
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+
+  .print-report section,
+  .print-report article,
+  .print-report [class*="bg-[#"],
+  .print-report [class*="bg-black"] {
+    background: #ffffff !important;
+    color: #111827 !important;
+    border-color: #d1d5db !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .print-report h1,
+  .print-report h2,
+  .print-report h3,
+  .print-report p,
+  .print-report li,
+  .print-report span {
+    color: #111827 !important;
+  }
+
+  .print-report .text-slate-300,
+  .print-report .text-slate-400,
+  .print-report .text-slate-500 {
+    color: #374151 !important;
+  }
+
+  .print-report article {
+    break-inside: avoid-page;
+  }
+}
