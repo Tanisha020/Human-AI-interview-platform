@@ -2,63 +2,56 @@
 
 ## Purpose
 
-IntervueAI is a human + AI interview support platform. It structures a technical interview, provides rubric-based feedback on DSA answers, and lets an interviewer submit an independent assessment. It is decision support, not an automated hiring decision.
+IntervueAI is a human + AI interview support platform. It structures technical interviews, estimates technical answer quality with a project-trained model, and records an independent human interviewer assessment. It is decision support, not an automated hiring decision.
+
+## Model used by the application
+
+The live scoring path uses the project's fine-tuned DistilRoBERTa sequence-regression model, served locally through FastAPI and Transformers. It predicts one answer-quality score on a 0–1 training scale, returned to the platform as 0–10.
+
+The repository contains a 4,039-example dataset (2,929 train, 468 validation, 642 test), a question-grouped split procedure, training and cross-validation code, round-one validation results and a Colab round-two notebook. Dataset sources include human-graded Mohler short-answer responses and DSA rubric-derived examples. The trained checkpoint is kept outside Git and must be supplied locally to the model service.
+
+The current application sends question + reference answer as sequence one and candidate response as sequence two, matching the training tokenizer format. The model produces one technical answer-quality estimate. It does not independently predict communication, confidence, behavioral ability or job skills. The current question flow uses the offline DSA bank; Ollama and hosted LLM inference are not required.
 
 ## What is evaluated
 
-- **AI technical answer quality:** used for technical and problem-solving questions. The local DSA grader receives the question, reference answer, key points and candidate response.
+- **AI technical answer quality:** used for technical and problem-solving questions only.
 - **Human competencies:** the interviewer independently rates technical knowledge, problem solving, communication, answer relevance, confidence, behavioral competencies and job skills.
-- **Combined final score:** when both assessments exist, the combined score is 50% AI technical answer quality and 50% human-rated non-technical competencies (communication, relevance, confidence, job skills, plus behavioral when the interview contains a behavioral question). Human technical/problem-solving ratings remain visible in the human section but are not counted a second time in the combined score.
+- **Combined final score:** when both assessments exist, the score is 50% average AI technical answer quality and 50% average applicable human-rated competencies (communication, relevance, confidence, job skills, plus behavioral when the interview includes a behavioral question). Human technical/problem-solving ratings remain visible but are not counted a second time.
 
-If either required component is missing, the platform does not fabricate a combined score. Answers without an AI evaluation are not converted to zero.
+If either required component is missing, the platform withholds the combined score. Introduction prompts and unanswered questions are not technical failures and must not be treated as zero-scored evidence.
 
-## Technical question process
+## Fairness-oriented safeguards
 
-- The checked-in DSA bank contains 315 questions: 125 easy, 125 medium and 65 hard.
-- Questions carry reference answers and explicit rubric key points.
-- The selector adapts difficulty using the last two answer scores: strong recent scores can increase difficulty; weak recent scores can reduce it; otherwise it maintains the configured level.
-- Already-used question IDs are excluded during a live room to avoid repeating the same bank question within that process.
+1. **Consistent technical criteria:** the same question bank entries carry reference answers and structured key points.
+2. **Role separation:** the model's technical score is not represented as communication, confidence, behavioral ability or job skills.
+3. **Independent human assessment:** interviewers assess broader competencies separately; the report keeps the AI and human assessments distinguishable.
+4. **Transparent combination:** the report explains the 50/50 weighting and excludes human technical scores from the combined calculation to avoid double-counting technical ability.
+5. **Missing-data handling:** a combined score is not fabricated when either component is absent; unanswered questions are not converted to zero.
+6. **Controlled access:** public registration creates candidate accounts; interviewer/admin access is provisioned separately.
+7. **Reviewability:** answer-level scores, feedback, human assessments and report details are retained for review.
 
-Adaptive difficulty means two candidates may not receive identical questions. The system uses difficulty labels and rubric points, but this is not a fully controlled psychometric assessment.
-
-## Local DSA grader
-
-- Model: TF-IDF features with Ridge regression.
-- Training examples: 2,205 rubric-derived synthetic answer variants generated from the question bank.
-- Training supervision: synthetic rubric-coverage variants, not human-graded candidate answers.
-- Scoring: 75% explicit rubric-point coverage + 25% regressor prediction.
-- Feedback lists covered rubric points and missing points to make the estimate easier to inspect.
-
-The model is a compact local baseline intended for a low-cost demonstration. The training data does not establish real-world accuracy, calibration, inter-rater agreement or demographic fairness. No claim of bias-free or validated hiring-grade performance is made.
-
-## Fairness-oriented safeguards currently implemented
-
-1. **Structured criteria:** technical answers are assessed against explicit question-specific key points rather than an unrestricted, opaque prompt alone.
-2. **Inspectable feedback:** covered and missing points are returned with the estimate.
-3. **Role separation:** the AI DSA score is not used as a proxy for communication, confidence, behavioral ability or job skills.
-4. **Human oversight:** an interviewer can independently assess the candidate and the report shows this separately.
-5. **Transparent combination:** the report discloses the 50/50 combination and the dimensions included in the human component.
-6. **Missing-data handling:** unscored answers are marked as not evaluated rather than treated as zero.
-7. **Reduced public privilege escalation:** public registration creates candidate accounts; interviewer access is provisioned separately.
+These controls improve consistency and transparency. They do not establish that the system is bias-free.
 
 ## Known limitations and risks
 
-- Synthetic training examples can differ substantially from natural candidate answers.
-- Rubric coverage uses token/phrase overlap and a few explicit code-pattern checks. Paraphrases, unusual but correct approaches, spelling, verbosity or answer style can cause false misses or matches.
-- Adaptive difficulty can make raw scores less directly comparable across candidates.
-- The platform does not currently run a demographic subgroup fairness audit, calibration study, or formal human-versus-model agreement study.
-- Human ratings can also contain subjective judgement; the platform records them but does not eliminate that risk.
-- A combined score should not be used as the sole basis for hiring, rejection, ranking or other consequential decisions.
+- Mohler data is an external short-answer dataset from a C++/data-structures course; its distribution may not match modern software engineering interviews or the DSA question bank.
+- DSA template answers are partly rubric-derived and can make generated-answer metrics optimistic. Source-specific validation results must be reported separately.
+- The model returns a single technical score; it does not independently score all human competency dimensions.
+- The model can misjudge paraphrases, unusual but valid approaches, concise answers and domain-specific terminology.
+- Adaptive difficulty means candidates may receive different questions, making raw scores less directly comparable.
+- Human interviewer scores can also contain subjective judgement; the platform records them but does not eliminate that risk.
+- The repository does not establish demographic subgroup fairness, calibration across candidate populations or hiring validity.
+- The combined score must not be used as the sole basis for hiring, rejection, ranking or other consequential decisions.
 
-## Recommended validation before consequential use
+## Validation required before consequential use
 
-1. Collect a consented, representative set of real candidate answers.
-2. Have multiple trained human reviewers score answers independently using the same rubric.
-3. Measure agreement, calibration and error rates by question difficulty and topic.
-4. Where lawful and appropriate, conduct privacy-protective subgroup error analysis.
-5. Review false negatives where correct paraphrases are marked missing.
-6. Recalibrate or retrain only after documented evaluation; retain a human appeal/review path.
+1. Evaluate the selected checkpoint on the held-out test set once, after model selection is complete.
+2. Have multiple reviewers independently score a representative sample of real DSA candidate answers using the same rubric.
+3. Calculate Pearson correlation, Quadratic Weighted Kappa, mean absolute error and label agreement; report metrics separately by data source.
+4. Inspect false negatives for correct paraphrases and false positives for keyword overlap without understanding.
+5. Where lawful and appropriate, conduct privacy-protective subgroup error analysis and calibration checks.
+6. Retain a human review and appeal path; retrain only after documented evaluation.
 
-## Suggested explanation for a project review
+## Suggested project-review explanation
 
-"IntervueAI supports fairness through structured DSA questions, explicit answer rubrics, transparent scoring, separation of technical scoring from communication and behavioral assessment, and independent human review. The final score combines AI technical quality with human-rated competencies, and missing evaluations are not treated as zero. We are careful not to claim that the model is bias-free: it is a synthetic-data baseline and still needs validation on representative, human-scored answers before any real hiring use."
+"IntervueAI uses a project-trained DistilRoBERTa answer-grading model for technical answer quality and an offline DSA question bank. The AI score is not reused as a measure of communication or confidence. A human interviewer independently assesses broader competencies, and the combined score is shown only when both assessments are available. This separation, consistent question criteria, transparent reporting and human oversight are fairness-oriented safeguards; we do not claim the model is bias-free or independently validated for hiring."
