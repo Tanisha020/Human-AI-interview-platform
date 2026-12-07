@@ -154,6 +154,31 @@ export default async function InterviewReportPage({ params }: PageProps) {
   const humanOverall = humanValues.length
     ? Math.round((humanValues.reduce((a, b) => a + b, 0) / humanValues.length) * 10) / 10
     : null;
+
+  // Combined score balances demonstrated technical ability from the AI DSA
+  // grader with people/role competencies assessed by the human interviewer.
+  // Human technical/problem-solving scores are intentionally excluded here
+  // to avoid counting technical ability twice.
+  const aiTechnicalValues = evaluatedAnswers
+    .filter((item) => item.question.type === "TECHNICAL" || item.question.type === "PROBLEM_SOLVING")
+    .map((item) => item.evaluation!.technicalKnowledge);
+  const aiTechnicalScore = aiTechnicalValues.length
+    ? aiTechnicalValues.reduce((sum, value) => sum + value, 0) / aiTechnicalValues.length
+    : null;
+  const humanNonTechnicalKeys: DimensionKey[] = [
+    "communication", "relevance", "confidence", "jobSkills",
+    ...(answers.some((item) => item.question.type === "BEHAVIORAL") ? ["behavioral" as DimensionKey] : []),
+  ];
+  const humanNonTechnicalValues = latestHumanEvaluation
+    ? humanNonTechnicalKeys.map((key) => latestHumanEvaluation[key])
+    : [];
+  const humanNonTechnicalScore = humanNonTechnicalValues.length
+    ? humanNonTechnicalValues.reduce((sum, value) => sum + value, 0) / humanNonTechnicalValues.length
+    : null;
+  const combinedOverall = aiTechnicalScore !== null && humanNonTechnicalScore !== null
+    ? Math.round(((aiTechnicalScore + humanNonTechnicalScore) / 2) * 10) / 10
+    : null;
+
   const overall = overallValues.length
     ? Math.round((overallValues.reduce((a, b) => a + b, 0) / overallValues.length) * 10) / 10
     : null;
@@ -185,7 +210,12 @@ export default async function InterviewReportPage({ params }: PageProps) {
 
         <section className="mt-8 rounded-2xl border border-white/10 bg-[#0b111b] p-5 sm:p-7">
           <h2 className="text-lg font-semibold">Overview</h2>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+            <div className="rounded-xl border border-violet-400/20 bg-violet-400/[0.04] p-4">
+              <p className="text-xs text-violet-200">Combined final score</p>
+              <p className={`mt-2 text-3xl font-bold ${combinedOverall === null ? "text-slate-300" : scoreColor(combinedOverall)}`}>{combinedOverall === null ? "—" : combinedOverall.toFixed(1)}<span className="text-base font-medium text-slate-500">/10</span></p>
+              <p className="mt-1 text-xs text-slate-400">{combinedOverall === null ? "Needs AI + human assessment" : "50% AI technical · 50% human competencies"}</p>
+            </div>
             <div className="rounded-xl border border-cyan-400/20 bg-cyan-400/[0.04] p-4">
               <p className="text-xs text-cyan-200">AI overall score</p>
               <p className={`mt-2 text-3xl font-bold ${overall === null ? "text-slate-300" : scoreColor(overall)}`}>{overall === null ? "—" : overall.toFixed(1)}<span className="text-base font-medium text-slate-500">/10</span></p>
@@ -215,6 +245,7 @@ export default async function InterviewReportPage({ params }: PageProps) {
           <div className="mt-5 rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
             <p className="text-sm font-semibold text-cyan-200">{recommendation}</p>
             <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-300">{reportSummary}</p>
+            <p className="mt-2 text-xs leading-5 text-slate-400">Combined score method: 50% average AI technical answer quality + 50% human-rated communication, answer relevance, confidence, job skills, and behavioral score when applicable. It is shown only when both assessments are available.</p>
             {evaluationCount < answerCount && <p className="mt-2 text-xs text-amber-200">Coverage note: {answerCount - evaluationCount} submitted answer(s) did not receive an AI evaluation, so they are not treated as low-scoring answers.</p>}
           </div>
         </section>
