@@ -183,15 +183,22 @@ async function generateQuestionFromBank(roomId: string): Promise<boolean> {
   });
   if (!selection) return false;
 
-  used.add(selection.question.id);
-  usedQuestionBankIds.set(roomId, used);
   const text = selection.question.question;
   const persisted = await persistQuestion(roomId, text, "TECHNICAL");
+  if (!persisted) {
+    io.to(roomId).emit("ai:error", {
+      message: "The selected question could not be saved. Please retry before continuing.",
+    });
+    return false;
+  }
+
+  used.add(selection.question.id);
+  usedQuestionBankIds.set(roomId, used);
   const state = setCurrentQuestion(roomId, text);
   addConversationMessage(roomId, { speaker: "AI", text });
   io.to(roomId).emit("ai:question", { question: text, questionId: selection.question.id, topic: selection.question.topic, difficulty: selection.nextDifficulty, reason: selection.reason, type: selection.question.type });
   io.to(roomId).emit("interview:state", state);
-  return Boolean(persisted) || true;
+  return true;
 }
 
 // =========================================================
