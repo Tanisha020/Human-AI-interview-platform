@@ -22,7 +22,7 @@ export async function GET(_request: Request, context: RouteContext) {
             title: true,
             jobTitle: true,
             status: true,
-            answers: { select: { id: true } },
+            answers: { select: { id: true, question: { select: { type: true } } } },
             evaluations: {
               include: { answer: { include: { question: { select: { type: true } } } }, evaluator: { select: { name: true } } },
               orderBy: { createdAt: "desc" },
@@ -61,8 +61,8 @@ export async function GET(_request: Request, context: RouteContext) {
       return [evaluation.relevance];
     });
     const aiOverallScore = roundScore(aiScoreValues);
-    const hasBehavioralQuestion = report.interview.evaluations.some(
-      (evaluation) => evaluation.answer?.question.type === "BEHAVIORAL",
+    const hasBehavioralQuestion = report.interview.answers.some(
+      (answer) => answer.question.type === "BEHAVIORAL",
     );
     const humanOverallKeys = [
       "technicalKnowledge", "problemSolving", "communication", "relevance",
