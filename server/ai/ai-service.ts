@@ -70,7 +70,7 @@ export async function analyzeCandidateAnswer(
   const prompt = context.currentQuestion || "";
   const isOpeningIntroduction =
     !question &&
-    /\\b(introduce yourself|tell me about yourself|walk me through your background)\\b/i.test(prompt);
+    /\b(introduce yourself|tell me about yourself|walk me through your background)\b/i.test(prompt);
 
   if (isOpeningIntroduction) {
     return evaluateIntroduction(answer);
