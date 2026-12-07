@@ -9,30 +9,35 @@ type ReportScoreEvaluation = {
   source: string;
   answerId: string | null;
   technicalKnowledge: number;
-  problemSolving: number;
   communication: number;
   relevance: number;
   confidence: number;
   behavioral: number;
   jobSkills: number;
+  createdAt: Date;
   answer: { question: { type: string } } | null;
 };
 
-function getAdjustedReportScore(evaluations: ReportScoreEvaluation[]) {
-  const aiEvaluations = evaluations.filter((item) => item.source === "AI" && item.answerId);
-  const values = aiEvaluations.flatMap((item) => {
-    const type = item.answer?.question.type;
-    if (type === "TECHNICAL" || type === "PROBLEM_SOLVING") {
-      return [item.technicalKnowledge];
-    }
-    if (type === "BEHAVIORAL") {
-      return [item.communication, item.relevance, item.confidence, item.behavioral, item.jobSkills];
-    }
-    return [item.relevance];
-  });
-  return values.length
-    ? Math.round((values.reduce((sum, score) => sum + score, 0) / values.length) * 10) / 10
-    : null;
+function getCombinedReportScore(evaluations: ReportScoreEvaluation[]) {
+  const aiTechnical = evaluations
+    .filter((item) => item.source === "AI" && item.answerId &&
+      (item.answer?.question.type === "TECHNICAL" || item.answer?.question.type === "PROBLEM_SOLVING"))
+    .map((item) => item.technicalKnowledge);
+  const human = evaluations
+    .filter((item) => item.source === "HUMAN")
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())[0];
+  if (!aiTechnical.length || !human) return null;
+
+  const humanKeys: (keyof ReportScoreEvaluation)[] = [
+    "communication", "relevance", "confidence", "jobSkills",
+  ];
+  if (evaluations.some((item) => item.answer?.question.type === "BEHAVIORAL")) {
+    humanKeys.push("behavioral");
+  }
+  const humanValues = humanKeys.map((key) => human[key] as number);
+  const aiScore = aiTechnical.reduce((sum, value) => sum + value, 0) / aiTechnical.length;
+  const humanScore = humanValues.reduce((sum, value) => sum + value, 0) / humanValues.length;
+  return Math.round(((aiScore + humanScore) / 2) * 10) / 10;
 }
 
 export default async function CandidateDashboardPage() {
@@ -67,7 +72,6 @@ export default async function CandidateDashboardPage() {
         select: { overallScore: true },
       },
       evaluations: {
-        where: { source: "AI" },
         include: { answer: { include: { question: { select: { type: true } } } } },
       },
     },
@@ -233,8 +237,8 @@ export default async function CandidateDashboardPage() {
                     <div>
                       <p className="font-medium text-slate-900">{interview.title}</p>
                       <p className="mt-1 text-sm text-slate-500">
-                        {interview.jobTitle} · Score: {getAdjustedReportScore(interview.evaluations) ?? interview.report?.overallScore ?? "Not scored"}
-                        {(getAdjustedReportScore(interview.evaluations) ?? interview.report?.overallScore) !== null && (getAdjustedReportScore(interview.evaluations) ?? interview.report?.overallScore) !== undefined ? "/10" : ""}
+                        {interview.jobTitle} · Score: {getCombinedReportScore(interview.evaluations) ?? "Awaiting both assessments"}
+                        {getCombinedReportScore(interview.evaluations) !== null ? "/10" : ""}
                       </p>
                     </div>
                     <Link href={`/interview/${interview.id}/report`} className="inline-flex w-fit rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
