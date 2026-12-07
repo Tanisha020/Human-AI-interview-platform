@@ -25,7 +25,7 @@ export async function GET(_request: Request, context: RouteContext) {
             answers: { select: { id: true, question: { select: { type: true, question: true } } } },
             questions: { select: { type: true, question: true } },
             evaluations: {
-              include: { answer: { include: { question: { select: { type: true } } } }, evaluator: { select: { name: true } } },
+              include: { answer: { include: { question: { select: { type: true, question: true } } } }, evaluator: { select: { name: true } } },
               orderBy: { createdAt: "desc" },
             },
           },
