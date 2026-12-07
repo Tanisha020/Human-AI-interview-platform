@@ -837,28 +837,31 @@ socket.on(
           return;
         }
 
-        const scores = recentAnswerScores.get(roomId) ?? [];
-        scores.push(analysis.score);
-        recentAnswerScores.set(roomId, scores.slice(-10));
+        // Only DSA-bank questions are scored by the technical model. The
+        // opening introduction is conversational and must not affect adaptive
+        // difficulty, stored AI evaluations, or the candidate's technical score.
+        if (bankQuestion) {
+          const scores = recentAnswerScores.get(roomId) ?? [];
+          scores.push(analysis.score);
+          recentAnswerScores.set(roomId, scores.slice(-10));
 
-        console.log(`AI score: ${analysis.score}/10`);
+          console.log(`AI technical score: ${analysis.score}/10`);
+          await persistAIEvaluation(roomId, answerId, analysis);
 
-        console.log(`AI feedback: ${analysis.feedback}`);
-
-        await persistAIEvaluation(roomId, answerId, analysis);
+          io.to(roomId).emit("ai:evaluation", {
+            score: analysis.score,
+            strengths: analysis.strengths,
+            weaknesses: analysis.weaknesses,
+            feedback: analysis.feedback,
+          });
+        } else {
+          console.log("Introduction response acknowledged; technical grading skipped.");
+        }
 
         // Analysis complete
         state = transitionInterview(roomId, "AI_ANALYSIS_COMPLETE");
 
         io.to(roomId).emit("interview:state", state);
-
-        // Send evaluation to frontend
-        io.to(roomId).emit("ai:evaluation", {
-          score: analysis.score,
-          strengths: analysis.strengths,
-          weaknesses: analysis.weaknesses,
-          feedback: analysis.feedback,
-        });
 
         // -------------------------------------------------
         // FOLLOW-UP
