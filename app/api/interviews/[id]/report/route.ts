@@ -59,7 +59,7 @@ export async function GET(_request: Request, context: RouteContext) {
       return [];
     });
     const aiOverallScore = roundScore(aiScoreValues);
-    const hasBehavioralQuestion = report.interview.answers.some(
+    const hasBehavioralQuestion = report.interview.questions.some(
       (question) => question.type === "BEHAVIORAL",
     );
     const humanOverallKeys = [
