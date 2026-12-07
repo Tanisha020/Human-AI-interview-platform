@@ -17,7 +17,7 @@ IntervueAI is a real-time interview platform where a human interviewer and an AI
 
 ## Model and training data
 
-The active application uses the locally trained TF-IDF + Ridge Regression DSA grader in `ml/local_grader/`. It loads the existing `ml/models/local-dsa-grader/model.joblib` artifact and combines its prediction with rubric-point coverage from the offline question bank. The model file is intentionally kept outside Git. Normal application startup only loads the saved model and does not retrain it.
+The active application uses explicit rubric-point coverage from the offline question bank as its DSA score. The locally trained TF-IDF + Ridge Regression model in `ml/local_grader/` remains available as a diagnostic estimate only and cannot lower a rubric-based score. Its saved model file is intentionally kept outside Git. Normal application startup only loads the saved model and does not retrain it.
 
 This lightweight grader was selected for local/offline runtime after the heavier transformer approach was not practical in the available runtime. Its synthetic rubric-derived training examples are weak supervision, not a substitute for evaluation on a representative, independently human-scored candidate-answer test set. The grader estimates technical answer quality only; it does not independently measure confidence, communication, behavioral ability or job skills. The separate `ml/grading/` transformer experiments are not used by the active application.
 
@@ -25,7 +25,7 @@ See [ml/local_grader/README.md](./ml/local_grader/README.md) for the active serv
 
 ## Scoring and fairness safeguards
 
-- The model score is used for technical answer quality only.
+- Explicit question-specific rubric evidence is used for technical answer quality; the experimental model estimate is diagnostic only.
 - Human interviewers independently assess competencies such as communication, relevance, confidence, behavioral evidence and job skills.
 - The combined score is available only when both a technical AI assessment and a human competency assessment exist. It weights those two components equally; human technical/problem-solving ratings remain visible but are not counted twice.
 - Introduction prompts and unanswered questions are not treated as technical failures or zero scores.
