@@ -189,6 +189,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
   const pendingIceCandidatesRef = useRef<RTCIceCandidateInit[]>([]);
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const currentQuestionRef = useRef<string | null>(null);
+  const aiTransitionRef = useRef("");
 
   const [socketConnected, setSocketConnected] = useState(false);
   const [roomJoined, setRoomJoined] = useState(false);
@@ -249,6 +250,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
   }
 
   const [transcript, setTranscript] = useState<TranscriptItem[]>([]);
+  const [aiTransitionText, setAITransitionText] = useState("");
   const [interimTranscripts, setInterimTranscripts] = useState<InterimTranscript[]>([]);
 
   const [answerText, setAnswerText] = useState("");
@@ -314,7 +316,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
         // already arrived, speak that active question once now.
         const activeQuestion = currentQuestionRef.current;
         if (activeQuestion) {
-          window.setTimeout(() => speakAIQuestion(activeQuestion), 100);
+          window.setTimeout(() => speakAIQuestion([aiTransitionRef.current, activeQuestion].filter(Boolean).join(" ")), 100);
         }
       };
 
@@ -413,7 +415,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
     // receive the question and state over Socket.IO.
     if (isInterviewer) {
       if (aiVoiceEnabledRef.current) {
-        speakAIQuestion(question);
+        speakAIQuestion([aiTransitionRef.current, question].filter(Boolean).join(" "));
       } else {
         // Text-only interviews should enter listening state immediately.
         socketRef.current?.emit("ai:finished-speaking", { roomId });
@@ -639,6 +641,12 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
       setError(data.message?.trim() || "The interview action failed. Please try again.");
     }
 
+    function handleAITransition(data: { text?: string }) {
+      const text = data.text?.trim() || "";
+      aiTransitionRef.current = text;
+      setAITransitionText(text);
+    }
+
     function handleInterviewState(data: InterviewState) {
       currentQuestionRef.current = data.currentQuestion;
       setInterviewState(data);
@@ -861,6 +869,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
     socket.on("room:joined", handleRoomJoined);
 
     socket.on("ai:error", handleAIError);
+    socket.on("ai:transition", handleAITransition);
 
     socket.on("interview:state", handleInterviewState);
 
@@ -901,6 +910,7 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
       socket.off("room:joined", handleRoomJoined);
 
       socket.off("ai:error", handleAIError);
+      socket.off("ai:transition", handleAITransition);
 
       socket.off("interview:state", handleInterviewState);
 
@@ -1411,6 +1421,8 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
     setIsListening(false);
     setAnswerText("");
     setInterimText("");
+    aiTransitionRef.current = "";
+    setAITransitionText("");
     setError("");
   }
   // =====================================================
@@ -1801,6 +1813,11 @@ export default function WebRTCPanel({ roomId, userName, userRole, socketTicket }
               Current question
             </p>
 
+            {aiTransitionText && (
+              <div className="mb-3 rounded-xl border border-emerald-400/15 bg-emerald-400/[0.06] px-4 py-3">
+                <p className="text-xs leading-5 text-emerald-100">{aiTransitionText}</p>
+              </div>
+            )}
             <div className="rounded-2xl border border-blue-400/20 bg-gradient-to-br from-blue-500/[0.10] to-violet-500/[0.05] p-5 shadow-lg shadow-blue-950/10">
               <p className="text-[15px] font-medium leading-7 text-slate-100">
                 {interviewState.currentQuestion ?? "\u00a0"}
