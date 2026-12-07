@@ -130,9 +130,16 @@ export default async function AdminDashboardPage() {
                           {interview.report?.overallScore == null ? "—" : `${interview.report.overallScore}/10`}
                         </td>
                         <td className="px-5 py-4">
-                          <Link href={`/interview/${interview.id}`} className="font-medium text-blue-600 hover:text-blue-800">
-                            View session
-                          </Link>
+                          <div className="flex items-center gap-3">
+                            <Link href={`/interview/${interview.id}`} className="font-medium text-blue-600 hover:text-blue-800">
+                              Session
+                            </Link>
+                            {interview.status === "COMPLETED" && (
+                              <Link href={`/interview/${interview.id}/report`} className="font-medium text-slate-700 hover:text-blue-700">
+                                Report
+                              </Link>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
