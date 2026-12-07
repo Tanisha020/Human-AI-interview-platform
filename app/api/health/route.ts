@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 
 export async function GET() {
   let database: "ok" | "unavailable" = "unavailable";
-  let customModel: "ok" | "unavailable" = "unavailable";
+  let domainGrader: "ok" | "unavailable" = "unavailable";
 
   try {
     await prisma.$queryRaw`SELECT 1`;
@@ -13,7 +13,7 @@ export async function GET() {
   }
 
   try {
-    const base = process.env.CUSTOM_MODEL_URL || "http://127.0.0.1:8000";
+    const base = process.env.DOMAIN_GRADER_URL || "http://127.0.0.1:8001";
     const response = await fetch(`${base.replace(/\/$/, "")}/health`, {
       signal: AbortSignal.timeout(3000),
       cache: "no-store",
@@ -21,20 +21,20 @@ export async function GET() {
     if (response.ok) {
       const payload = await response.json() as { status?: string; model_loaded?: boolean };
       if (payload.status === "ready" && payload.model_loaded === true) {
-        customModel = "ok";
+        domainGrader = "ok";
       }
     }
   } catch {
     // The response below reports a degraded status without exposing internals.
   }
 
-  const status = database === "ok" && customModel === "ok" ? "ok" : "degraded";
+  const status = database === "ok" && domainGrader === "ok" ? "ok" : "degraded";
   return NextResponse.json(
     {
       status,
       service: "human-ai-interview",
-      provider: "project-trained-distilroberta-grader",
-      checks: { database, customModel },
+      provider: "local-dsa-tfidf-ridge-grader",
+      checks: { database, domainGrader },
       timestamp: new Date().toISOString(),
     },
     { status: status === "ok" ? 200 : 503 },
