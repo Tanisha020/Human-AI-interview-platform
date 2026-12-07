@@ -3,7 +3,7 @@ import { gradeWithDomainModel } from "./domain-grader-client";
 import { getBankQuestionByText } from "./question-bank";
 
 export async function generateAIQuestion(_context: InterviewContext) {
-  throw new Error("AI text generation is disabled. Set QUESTION_SOURCE=bank to use the offline DSA question bank.");
+  throw new Error("Text generation is disabled. Set QUESTION_SOURCE=bank to use the offline DSA question bank.");
 }
 
 export async function analyzeCandidateAnswer(
@@ -11,9 +11,19 @@ export async function analyzeCandidateAnswer(
   answer: string,
 ): Promise<AIAnswerAnalysis> {
   const question = getBankQuestionByText(context.currentQuestion || "");
+
+  // The opening introduction is conversational and is intentionally not
+  // scored by the DSA-specific model. Technical questions use the trained model.
   if (!question) {
-    throw new Error("No matching DSA bank entry exists for this question. Use a question from the DSA bank to enable local model grading.");
+    return {
+      score: 5,
+      strengths: [],
+      weaknesses: [],
+      feedback: "Introduction acknowledged. The DSA-domain grader is used for technical question answers.",
+      shouldFollowUp: false,
+    };
   }
+
   return gradeWithDomainModel({
     question: question.question,
     referenceAnswer: question.reference_answer,
